@@ -57,7 +57,32 @@ Botón "Importar extracto del banco (Excel o CSV)". Admite .xlsx, .xls, .csv y l
 concepto e importe (o cargo/abono), clasifica cada movimiento (Ingreso, Fijo,
 Variable, Capricho, Puntual o Ignorar) y deja revisarlo antes de añadirlo.
 Recuerda tus correcciones y no duplica movimientos ya importados.
-Para leer Excel descarga la librería SheetJS de cdnjs la primera vez que se usa.
+Signos: un importe negativo del extracto es dinero que sale y se importa como gasto.
+Si marcas como gasto un movimiento que entra (una devolución), resta de tus gastos;
+si marcas como ingreso un cargo, resta de tus ingresos. Lo importado antes de este
+cambio se guardó siempre en positivo: revisa a mano las devoluciones antiguas.
+Para leer Excel usa SheetJS 0.20.3, incluida en la carpeta vendor (copia idéntica a la
+de cdn.sheetjs.com, licencia Apache-2.0 en vendor/xlsx-LICENSE.txt). La app comprueba su
+huella SHA-384 antes de ejecutarla. Para actualizarla: descarga la nueva versión de
+cdn.sheetjs.com, cambia XLSX_URL y XLSX_SRI en app.js y súbela con los demás archivos.
+
+SEGURIDAD
+- La página tiene una política CSP: solo ejecuta scripts propios y solo se conecta a
+  CoinGecko, BCE, Frankfurter (euro/dólar del BCE), GDELT, Gemini y Twelve Data.
+- Al subir a GitHub incluye todas las carpetas (css, js, img y vendor), no solo los
+  archivos sueltos.
+
+ESTRUCTURA
+- index.html, manifest.json y sw.js: en la raíz (el service worker tiene que estar ahí).
+- css/styles.css: el diseño.
+- js/motion.js, js/gestos.js, js/cartera.js: animaciones, gestos y propuestas del asesor.
+- js/app/: la app dividida por temas. Se cargan en este orden y comparten funciones:
+  nucleo, resumen, asesor, importar, cuentas, graficos, derechos, interfaz, copias e
+  inicio (este último arranca la app, así que siempre va el último).
+- img/: iconos. vendor/: SheetJS.
+- Las claves de Gemini y Twelve Data se guardan sin cifrar en el teléfono. Usa una clave
+  solo para esta app, en un proyecto sin facturación, y bórrala en AI Studio si pierdes
+  el móvil.
 
 PREVISIÓN (pestaña Resumen)
 Con los movimientos reales (apuntados o importados) calcula cuánto podrás gastar

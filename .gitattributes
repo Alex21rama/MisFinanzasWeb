@@ -1,0 +1,2 @@
+# SheetJS lleva una huella SHA-384 en app.js: Git no debe tocar sus finales de linea.
+vendor/** -text

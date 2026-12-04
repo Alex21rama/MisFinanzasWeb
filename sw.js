@@ -1,5 +1,27 @@
-const CACHE = 'misfinanzas-v18';
-const FILES = ['./', 'index.html', 'styles.css', 'motion.js', 'gestos.js', 'cartera.js', 'manifest.json', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+const CACHE = 'misfinanzas-v22';
+const FILES = [
+  './',
+  'index.html',
+  'manifest.json',
+  'css/styles.css',
+  'js/motion.js',
+  'js/gestos.js',
+  'js/cartera.js',
+  'js/app/nucleo.js',
+  'js/app/resumen.js',
+  'js/app/asesor.js',
+  'js/app/importar.js',
+  'js/app/cuentas.js',
+  'js/app/graficos.js',
+  'js/app/derechos.js',
+  'js/app/interfaz.js',
+  'js/app/copias.js',
+  'js/app/inicio.js',
+  'img/icon-180.png',
+  'img/icon-192.png',
+  'img/icon-512.png',
+  'vendor/xlsx-0.20.3.full.min.js',
+];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));
   self.skipWaiting();
