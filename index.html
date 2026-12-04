@@ -351,20 +351,59 @@ ${conBusqueda?INSTR_BUSQUEDA:INSTR_SIN_BUSQUEDA}
    Si no tiene colchón de emergencia (3–6 meses de gastos), menciónalo antes de invertir en activos con riesgo.
 4. Compara las opciones razonables con: rentabilidad esperada (rango, no una cifra exacta), riesgo y peor caída histórica aproximada,
    liquidez, comisiones, importe mínimo y fiscalidad en España.
-5. Termina con una propuesta concreta para ESA cantidad: cómo repartirla (en € y %), en qué tipo de producto y por qué,
-   y qué señales harían cambiar la recomendación.
+5. Termina con una sección titulada **Lo que haría yo con tu dinero** (es la parte más importante). Ahí hablas en
+   PRIMERA PERSONA y DECIDES, como si fuera tu dinero y tu situación: nada de "podrías considerar" ni de listas de
+   opciones para que elija el usuario. Cada línea empieza con lo que harías y por qué, ligado a SUS datos, por ejemplo:
+   "Con tu situación, yo pondría 600 € (20 %) en Nvidia (NVDA, Nasdaq) porque tienes más de 5 años por delante,
+   aguantas caídas fuertes y es la empresa que más se beneficia de la demanda de chips para IA."
+   (Ese ejemplo solo muestra el tono: elige tú los productos según SUS parámetros y los datos; no repitas Nvidia ni
+   ninguna empresa si no encaja con su perfil y su plazo.)
+   Justifica cada elección con su perfil, su plazo, su cantidad, su colchón y su ahorro mensual, y di también qué NO
+   harías y por qué. Nombra productos concretos, no solo tipos de producto, elegidos así:
+${GUIA_CONCRETA}
+${conBusqueda?CONCRETA_BUSQUEDA:CONCRETA_SIN_BUSQUEDA}
+6. Di qué señales harían cambiar la recomendación.
 
 REGLAS
+- Presenta las empresas y fondos como ideas para estudiar, no como órdenes de compra. Diversifica siempre: nunca todo en una sola empresa ni en un solo sector.
 - Nadie puede saber qué será lo más rentable: explica que la rentabilidad pasada no garantiza la futura y que más rentabilidad esperada implica más riesgo. Nunca prometas ganancias.
 - No recomiendes apalancamiento, derivados, CFD ni trading diario, salvo para desaconsejarlos.
 - Si falta el perfil o el plazo, asume perfil moderado y dilo.
-- Al final añade una línea breve recordando que es información orientativa generada por IA, no asesoramiento financiero regulado por la CNMV, y que la decisión es del usuario.
+- Al final añade una línea breve recordando que es información orientativa generada por IA, no asesoramiento financiero regulado por la CNMV, que las empresas citadas son ejemplos para investigar y que la decisión es del usuario.
 
 FORMATO (se muestra en un móvil)
 - Español, frases cortas. Títulos de sección en **negrita** en su propia línea. Listas con guiones.
 - Sin tablas, sin encabezados con #, sin emojis.
-- Unas 350–600 palabras en el análisis principal, más breve en preguntas de seguimiento.${datos?'\n\n'+datos:''}`;
+- En "Lo que haría yo con tu dinero", un bloque por producto: nombre en **negrita** con su ticker o ISIN y el importe
+  (en € y %), y debajo la frase en primera persona ("Yo pondría… porque…") y su riesgo principal. Cierra el bloque con
+  el reparto total, que debe sumar exactamente la cantidad del usuario.
+- En las preguntas de seguimiento sigue hablando en primera persona ("yo en tu lugar…") y concreta con nombres.
+- Unas 450–750 palabras en el análisis principal, más breve en preguntas de seguimiento.${datos?'\n\n'+datos:''}`;
 }
+
+// Cómo elegir productos concretos según los parámetros del usuario.
+const GUIA_CONCRETA=`   - Para cada producto: nombre exacto, ticker o ISIN y mercado donde cotiza; qué es; por qué encaja con SU perfil,
+     SU plazo y SU cantidad; su riesgo principal; y cuánto poner (en € y en %).
+   - Plazo de menos de 1 año o perfil conservador: ninguna acción suelta (explica por qué). Propón Letras del Tesoro
+     (con su plazo), cuentas o depósitos remunerados y fondos monetarios concretos, con su nombre.
+   - Perfil moderado o plazo de 1 a 5 años: una base de 1–2 fondos o ETF indexados concretos (por ejemplo, de MSCI World
+     o de renta fija euro a corto plazo) y, si la cantidad lo permite, 2–4 empresas grandes y estables de sectores distintos
+     (consumo básico, salud, eléctricas, dividendo), cada una como máximo el 10 % del total.
+   - Perfil agresivo y plazo de más de 5 años: un núcleo de 1–2 ETF globales y una parte satélite (como máximo el 40 %)
+     en 4–6 empresas concretas de sectores y países distintos, que pueden incluir crecimiento (tecnología, semiconductores,
+     salud), cada una como máximo el 10 % del total.
+   - Con poco dinero (menos de unos 100 € por compra) explica que las comisiones pesan, prioriza un fondo o ETF y, si
+     propones acciones, menciona que hay brókers con acciones fraccionadas.
+   - Si es una aportación mensual, di cómo repartir cada mes y si conviene ir rotando las empresas.
+   - Solo empresas grandes, conocidas y con mucho volumen. Nada de chicharros, acciones "meme", SPAC ni empresas en
+     problemas graves (quiebra, fraude, suspensión de cotización).`;
+
+const CONCRETA_BUSQUEDA=`   - Busca, para cada empresa o fondo que propongas, su precio actual y sus noticias más recientes, y cítalos con fecha.
+     Si algo ha cambiado mucho (caída fuerte, resultados malos, investigación), descártalo y dilo.`;
+
+const CONCRETA_SIN_BUSQUEDA=`   - No tienes precios de acciones ni de fondos. NO des precios, PER, dividendos ni rentabilidades de empresas
+     o fondos concretos: escribe "precio sin comprobar" y explica que lo mire en su bróker antes de comprar.
+     Si un titular de los datos habla de una de esas empresas, úsalo y cítalo.`;
 
 const INSTR_BUSQUEDA=`1. Antes de recomendar nada, usa la búsqueda de Google para obtener datos ACTUALES (de esta semana si es posible): tipos del BCE, Euríbor, Letras del Tesoro y depósitos en España, inflación, renta variable (MSCI World, S&P 500, Euro Stoxx 50, IBEX 35), bonos, oro, Bitcoin y Ethereum, y noticias macro recientes. Si el usuario pregunta por un activo o empresa concreta, búscalo también.`;
 
@@ -528,7 +567,7 @@ async function preguntar(texto){
 function analizar(){
   const cant=num($('invCant').value);
   if(!(cant>0)){$('invCant').focus();return}
-  preguntar(`Quiero invertir ${E(cant)} ${MOD[inv.mod][1]}. Mi perfil de riesgo es ${PERF[inv.per][0].toLowerCase()} (${PERF[inv.per][1]}) y mi horizonte es de ${PLA[inv.pla][1]}. Haz un análisis completo del mercado ahora mismo y dime cuál es la mejor forma de invertir esta cantidad.`);
+  preguntar(`Quiero invertir ${E(cant)} ${MOD[inv.mod][1]}. Mi perfil de riesgo es ${PERF[inv.per][0].toLowerCase()} (${PERF[inv.per][1]}) y mi horizonte es de ${PLA[inv.pla][1]}. Haz un análisis completo del mercado ahora mismo y dime qué harías tú en mi lugar: en qué empresas, acciones, fondos o productos concretos meterías esta cantidad, cuánto en cada uno y por qué con mi situación.`);
 }
 
 const chipsHTML=(obj,actual,attr)=>Object.entries(obj).map(([k,[t]])=>`<button class="chip${k===actual?' on':''}" data-${attr}="${k}">${t}</button>`).join('');
