@@ -17,6 +17,7 @@
 <link rel="stylesheet" href="styles.css">
 <script src="motion.js"></script>
 <script src="gestos.js"></script>
+<script src="cartera.js"></script>
 </head>
 <body>
 <header><h1>Mis Finanzas</h1><button class="cuentachip" data-a="cuentas" id="cuentaChip" aria-label="Cambiar de cuenta"></button><span class="muted" id="hoy" style="flex-basis:100%"></span></header>
@@ -60,10 +61,15 @@
       <div class="grupo"><span>Modalidad</span><div class="chips" id="gMod"></div></div>
       <div class="grupo"><span>Riesgo</span><div class="chips" id="gPer"></div><p class="muted" id="perTxt" style="margin:6px 0 0"></p></div>
       <div class="grupo"><span>Plazo</span><div class="chips" id="gPla"></div></div>
+      <div class="grupo"><span>Región</span><div class="chips" id="gReg"></div></div>
+      <div class="grupo"><span>Estilo</span><div class="chips" id="gEst"></div></div>
+      <div class="grupo"><span>Prefiero evitar</span><div class="chips" id="gEvi"></div></div>
+      <div class="grupo"><span>Sostenibilidad</span><div class="chips" id="gEsg"></div></div>
       <div class="acts"><button class="btn" data-a="analizar" id="btnAnalizar" style="flex:1">Analizar el mercado ahora</button></div>
     </div>
     <p class="muted">Información orientativa generada por IA con datos de internet. No es asesoramiento financiero: ninguna inversión garantiza rentabilidad.</p>
     <div class="acts" style="margin-top:4px"><button class="btn ghost" data-a="config">Configurar</button><button class="btn ghost" data-a="ayuda">¿Cómo consigo mi clave?</button><button class="btn danger" data-a="nueva" id="btnNueva">Nueva conversación</button></div>
+    <div class="card" id="misProps" style="display:none"></div>
     <div id="chat"></div>
     <div style="height:90px"></div>
   </section>
@@ -303,7 +309,23 @@ if(!IA.modelo||IA.modelo==='gemini-2.5-flash')IA.modelo=MODELO_DEF;
 try{CH=JSON.parse(localStorage.getItem(KEY_CHAT)||'[]')}catch(e){}
 const saveIA=()=>{try{localStorage.setItem(KEY_IA,JSON.stringify(IA))}catch(e){}};
 const saveChat=()=>{try{localStorage.setItem(KEY_CHAT,JSON.stringify(CH))}catch(e){}};
-const inv={mod:'MENSUAL',per:'MODERADO',pla:'LARGO',cargando:false,error:null,pendiente:null};
+const REG={GLOBAL:['Global','invertir en todo el mundo'],EUROPA:['Europa','invertir sobre todo en Europa'],EEUU:['EE. UU.','invertir sobre todo en Estados Unidos'],ESPANA:['España','invertir sobre todo en España']};
+const EST={EQUILIBRADO:['Equilibrado','un estilo equilibrado entre dividendos y crecimiento'],DIVIDENDOS:['Dividendos','empresas que reparten dividendos estables'],CRECIMIENTO:['Crecimiento','empresas de crecimiento']};
+const EVI={TECNO:['Tecnología','tecnología'],BANCA:['Banca','banca y seguros'],FOSIL:['Petróleo y gas','petróleo y gas'],TABACO:['Tabaco y alcohol','tabaco y alcohol'],DEFENSA:['Armamento','armamento'],CRIPTO:['Cripto','criptomonedas']};
+const ESG={NO:['Me da igual','sin preferencia de sostenibilidad'],SI:['Solo sostenibles','solo inversiones sostenibles (fondos y ETF ESG, artículo 8 o 9 del SFDR)']};
+const KEY_INV='misfinanzas-inv';
+// Modelos que admiten la búsqueda de Google según la documentación de Gemini (si la clave gratuita no la permite, se repite sin búsqueda)
+const MODELOS_BUSQUEDA=['gemini-3.5-flash-lite','gemini-3.6-flash','gemini-3.8-flash'];
+const puedeBuscar=m=>MODELOS_BUSQUEDA.includes(m)||m.startsWith('gemini-2.5');
+const PREF_DEF={mod:'MENSUAL',per:'MODERADO',pla:'LARGO',reg:'GLOBAL',est:'EQUILIBRADO',evi:[],esg:'NO'};
+function leerPreferencias(){
+  const p=Object.assign({},PREF_DEF,leerJSON(KEY_INV,{}));
+  [['mod',MOD],['per',PERF],['pla',PLA],['reg',REG],['est',EST],['esg',ESG]].forEach(([k,mapa])=>{if(!mapa[p[k]])p[k]=PREF_DEF[k]});
+  p.evi=Array.isArray(p.evi)?p.evi.filter(k=>EVI[k]):[];
+  return p;
+}
+const inv=Object.assign(leerPreferencias(),{cargando:false,error:null,pendiente:null,ultima:null,precios:{}});
+const saveInv=()=>escribirJSON(KEY_INV,{mod:inv.mod,per:inv.per,pla:inv.pla,reg:inv.reg,est:inv.est,evi:inv.evi,esg:inv.esg});
 
 function formatear(t){
   return esc(t).split('\n').map(l=>{const m=l.trim().match(/^#{1,6}\s+(.*)$/);return m?'**'+m[1]+'**':l}).join('\n')
@@ -316,13 +338,27 @@ function resumenFinanciero(){
 - Gastos fijos: ${E(r.fij)} al mes
 - Gastos variables estimados: ${E(r.vari)} al mes
 - Ahorro objetivo: ${S.ahorro} % = ${E(r.aho)} al mes (${E(r.aho*12)} al año)
-- Dinero para caprichos: ${E(r.cap)} al mes`+(()=>{
+- Dinero para caprichos: ${E(r.cap)} al mes
+${situacionPatrimonio(r)}`+(()=>{
     const p=prevision('MES');
     if(!p||!p.suficiente)return '';
     return `\n\nSegún sus movimientos reales de los últimos ${p.dias} días (media mensual):`
       +(p.ingR?`\n- Ingresos reales: ${E(p.ing)}`:'')+(p.fijR?`\n- Gastos fijos reales: ${E(p.fij)}`:'')+(p.varR?`\n- Gastos variables reales: ${E(p.vari)}`:'')
       +`\n- Imprevistos (gastos puntuales): ${E(p.impr)}\n- Caprichos: ${E(p.habitual)}\n- Lo que podría gastar en caprichos el próximo mes manteniendo su ahorro: ${E(p.cap)}`;
   })();
+}
+
+// Saldos de todas las cuentas, cuántos meses de gastos cubren y lo que ya tiene invertido.
+function situacionPatrimonio(r){
+  const lineas=[],gastoMes=r.fij+r.vari,conSaldo=CUENTAS.filter(c=>typeof c.saldo==='number');
+  if(conSaldo.length){
+    const total=saldoTotal(CUENTAS);
+    lineas.push(`- Dinero en sus cuentas: ${E(total)} (${conSaldo.length} de ${CUENTAS.length} cuentas con saldo apuntado)`);
+    if(gastoMes>0)lineas.push(`- Colchón: ese dinero cubre unos ${(total/gastoMes).toLocaleString('es-ES',{maximumFractionDigits:1})} meses de gastos fijos y variables`);
+  }else lineas.push('- No ha apuntado el saldo de sus cuentas: no se sabe si tiene colchón de emergencia. Pregúntaselo.');
+  const comprado=Cartera.resumenComprado(inv.precios);
+  lineas.push(comprado?`- Lo que ya ha invertido siguiendo propuestas anteriores:\n${comprado}`:'- No consta que tenga inversiones.');
+  return lineas.join('\n');
 }
 
 function promptSistema(datos,conBusqueda){
@@ -347,8 +383,11 @@ ${resumenFinanciero()}
 CÓMO TRABAJAS
 ${conBusqueda?INSTR_BUSQUEDA:INSTR_SIN_BUSQUEDA}
 2. Cita las cifras con su fecha. No inventes datos: si no encuentras algo, dilo.
-3. Ten en cuenta la cantidad, si es aportación única o mensual, el perfil de riesgo y el horizonte que indique el usuario.
-   Si no tiene colchón de emergencia (3–6 meses de gastos), menciónalo antes de invertir en activos con riesgo.
+3. Ten en cuenta la cantidad, si es aportación única o mensual, el perfil de riesgo, el horizonte y sus preferencias
+   (región, estilo, sectores que quiere evitar y sostenibilidad). Si una preferencia choca con su perfil o su plazo, dilo
+   y manda el perfil. Nunca propongas nada de un sector que pide evitar.
+   Mira su colchón en los datos de arriba: si cubre menos de 3 meses de gastos, di que primero lo completaría y cuánto falta.
+   Ten en cuenta lo que ya ha invertido: no le recomiendes más de lo mismo si ya pesa mucho y di cómo encaja lo nuevo.
 4. Compara las opciones razonables con: rentabilidad esperada (rango, no una cifra exacta), riesgo y peor caída histórica aproximada,
    liquidez, comisiones, importe mínimo y fiscalidad en España.
 5. Termina con una sección titulada **Lo que haría yo con tu dinero** (es la parte más importante). Ahí hablas en
@@ -364,6 +403,8 @@ ${GUIA_CONCRETA}
 ${conBusqueda?CONCRETA_BUSQUEDA:CONCRETA_SIN_BUSQUEDA}
 6. Di qué señales harían cambiar la recomendación.
 
+${FISCAL}
+
 REGLAS
 - Presenta las empresas y fondos como ideas para estudiar, no como órdenes de compra. Diversifica siempre: nunca todo en una sola empresa ni en un solo sector.
 - Nadie puede saber qué será lo más rentable: explica que la rentabilidad pasada no garantiza la futura y que más rentabilidad esperada implica más riesgo. Nunca prometas ganancias.
@@ -378,8 +419,33 @@ FORMATO (se muestra en un móvil)
   (en € y %), y debajo la frase en primera persona ("Yo pondría… porque…") y su riesgo principal. Cierra el bloque con
   el reparto total, que debe sumar exactamente la cantidad del usuario.
 - En las preguntas de seguimiento sigue hablando en primera persona ("yo en tu lugar…") y concreta con nombres.
-- Unas 450–750 palabras en el análisis principal, más breve en preguntas de seguimiento.${datos?'\n\n'+datos:''}`;
+- Unas 450–750 palabras en el análisis principal, más breve en preguntas de seguimiento.
+${BLOQUE_JSON}${datos?'\n\n'+datos:''}`;
 }
+
+const FISCAL=`FISCALIDAD EN ESPAÑA (tenla en cuenta al elegir y explícala en una o dos frases; si puedes buscar, comprueba que sigue vigente)
+- Ganancias y dividendos tributan en la base del ahorro: 19 % hasta 6.000 €, 21 % hasta 50.000 €, 23 % hasta 200.000 €,
+  27 % hasta 300.000 € y 30 % a partir de ahí.
+- Los fondos de inversión se pueden traspasar de uno a otro sin pagar impuestos hasta que se venden; los ETF no (cada venta
+  tributa). Para aportaciones a largo plazo es una ventaja de los fondos indexados frente a los ETF.
+- Dividendos de EE. UU.: retención del 15 % en origen si se firma el formulario W-8BEN (si no, el 30 %); se recupera en parte
+  en la declaración por la deducción por doble imposición internacional.
+- Bróker extranjero: hay que presentar el modelo 720 si los valores en el extranjero superan 50.000 €; un bróker español
+  lo simplifica y practica las retenciones.
+- Letras del Tesoro: el rendimiento es del capital mobiliario y no tiene retención.
+- Planes de pensiones: desgravan hasta 1.500 € al año (más si aporta la empresa), pero el dinero queda inmovilizado hasta la
+  jubilación salvo los supuestos de liquidez (por ejemplo, lo aportado hace más de 10 años).`;
+
+// Bloque de datos que la app lee para dibujar las tarjetas y comprobar el reparto en código (cartera.js).
+const BLOQUE_JSON=`- Cuando propongas un reparto, al final de todo (después del aviso) añade un bloque de código json, entre \`\`\`json y \`\`\`,
+  con exactamente los mismos productos e importes que el texto. La app lo usa para dibujar las tarjetas y comprobar el
+  reparto; el usuario no lo ve. Formato:
+  {"propuesta":{"total":<cantidad en euros>,"modalidad":"UNICA" o "MENSUAL","productos":[{"nombre":"…","ticker":"…",
+  "isin":"…","mercado":"…","tipo":"accion|etf|fondo|monetario|letra|deposito|cuenta|bono|otro","importe":<euros>,
+  "motivo":"tu frase en primera persona","riesgo":"…"}]}}
+  Los importes son números sin símbolo ni separador de miles y suman exactamente el total. "tipo":"accion" es solo para
+  acciones de una empresa. Usa el ticker de la bolsa donde cotiza (por ejemplo NVDA, SAN o IWDA); deja "" lo que no sepas.
+  Si la respuesta no propone ningún reparto (pregunta general o fuera de ámbito), no añadas el bloque.`;
 
 // Cómo elegir productos concretos según los parámetros del usuario.
 const GUIA_CONCRETA=`   - Para cada producto: nombre exacto, ticker o ISIN y mercado donde cotiza; qué es; por qué encaja con SU perfil,
@@ -530,33 +596,61 @@ async function preguntarGemini(hist,preguntaConcreta){
   const modelos=[...new Set([IA.modelo||MODELO_DEF].concat(MODELOS_RESERVA))];
   let primerError=null;
   for(const modelo of modelos){
-    const busqueda=modelo.startsWith('gemini-2.5');
-    const sistema=promptSistema(datos.texto,busqueda);
-    for(let intento=0;intento<2;intento++){
-      try{
-        const resp=await llamarGemini(hist,modelo,sistema,busqueda);
-        const vistos=new Set();
-        resp.fuentes=resp.fuentes.concat(datos.fuentes).filter(f=>!vistos.has(f.url)&&vistos.add(f.url));
-        return resp;
-      }catch(e){
-        if(!primerError||primerError.codigo===404)primerError=e;
-        if(e.codigo>=500){if(intento===0){await esperar(3000);continue}break}
-        if(e.codigo===404||e.codigo===429)break;
-        throw e;
+    // Primero con búsqueda de Google si el modelo la admite; si la clave no la permite, el mismo modelo sin búsqueda.
+    for(const busqueda of (puedeBuscar(modelo)?[true,false]:[false])){
+      const sistema=promptSistema(datos.texto,busqueda);
+      let sinBusqueda=false;
+      for(let intento=0;intento<2;intento++){
+        try{
+          const resp=await llamarGemini(hist,modelo,sistema,busqueda);
+          const vistos=new Set();
+          resp.fuentes=resp.fuentes.concat(datos.fuentes).filter(f=>!vistos.has(f.url)&&vistos.add(f.url));
+          return resp;
+        }catch(e){
+          // Si falla con búsqueda, se repite sin ella; ese error no es el que hay que enseñar al usuario.
+          if(busqueda&&[400,403,429].includes(e.codigo)){sinBusqueda=true;break}
+          if(!primerError||primerError.codigo===404)primerError=e;
+          if(e.codigo>=500){if(intento===0){await esperar(3000);continue}break}
+          if(e.codigo===404||e.codigo===429)break;
+          throw e;
+        }
       }
+      if(!sinBusqueda)break;
     }
   }
   throw primerError||new Error('No se pudo conectar con Gemini.');
 }
 
-async function preguntar(texto){
+// Lee la propuesta del asesor, comprueba las reglas en código y, si no las cumple, le pide una corrección (una vez).
+async function revisarPropuesta(hist,resp,ctx){
+  let r=Cartera.extraer(resp.texto),fallos=Cartera.validar(r.propuesta,ctx);
+  if(r.propuesta&&fallos.length){
+    try{
+      const pide=`Tu propuesta no cumple estas reglas:\n- ${fallos.join('\n- ')}\nRepite la respuesta completa con el reparto corregido y el bloque json actualizado.`;
+      const corr=await preguntarGemini(hist.concat([{rol:'a',texto:resp.texto},{rol:'u',texto:pide}]),null);
+      const r2=Cartera.extraer(corr.texto),f2=Cartera.validar(r2.propuesta,ctx);
+      if(r2.propuesta&&f2.length<fallos.length){resp=corr;r=r2;fallos=f2}
+    }catch(e){/* si la corrección falla, se enseña la primera propuesta con sus avisos */}
+  }
+  const out=Object.assign({},resp,{texto:r.texto});
+  if(r.propuesta){
+    out.propuesta=r.propuesta;out.avisos=fallos;out.ctx=ctx;
+    if(IA.td){out.precios=await Cartera.cotizar(r.propuesta.productos,IA.td);inv.precios=Cartera.fusionarPrecios(inv.precios,out.precios)}
+  }else if(r.error)out.avisoLectura=r.error;
+  return out;
+}
+
+async function preguntar(texto,ctx){
   texto=String(texto||'').trim();
   if(!texto||inv.cargando)return;
   if(!IA.clave){inv.error='Primero necesitas tu clave gratis de Gemini.';inv.pendiente=texto;renderInversion();return}
   const hist=CH.concat([{rol:'u',texto}]);
   CH=hist;inv.cargando=true;inv.error=null;inv.pendiente=null;renderInversion(true);
   try{
-    const resp=await preguntarGemini(hist,texto.startsWith('Quiero invertir')?null:texto);
+    const ultima=inv.ultima||{};
+    const reglas=ctx||{per:ultima.per||inv.per,pla:ultima.pla||inv.pla};
+    let resp=await preguntarGemini(hist,texto.startsWith('Quiero invertir')?null:texto);
+    resp=await revisarPropuesta(hist,resp,reglas);
     CH=hist.concat([resp]);saveChat();
   }catch(e){
     CH=hist.slice(0,-1);inv.error=e.message||'Error desconocido.';inv.pendiente=texto;
@@ -567,7 +661,9 @@ async function preguntar(texto){
 function analizar(){
   const cant=num($('invCant').value);
   if(!(cant>0)){$('invCant').focus();return}
-  preguntar(`Quiero invertir ${E(cant)} ${MOD[inv.mod][1]}. Mi perfil de riesgo es ${PERF[inv.per][0].toLowerCase()} (${PERF[inv.per][1]}) y mi horizonte es de ${PLA[inv.pla][1]}. Haz un análisis completo del mercado ahora mismo y dime qué harías tú en mi lugar: en qué empresas, acciones, fondos o productos concretos meterías esta cantidad, cuánto en cada uno y por qué con mi situación.`);
+  inv.ultima={cantidad:cant,per:inv.per,pla:inv.pla,mod:inv.mod};
+  const evitar=inv.evi.length?` Quiero evitar: ${inv.evi.map(k=>EVI[k][1]).join(', ')}.`:'';
+  preguntar(`Quiero invertir ${E(cant)} ${MOD[inv.mod][1]}. Mi perfil de riesgo es ${PERF[inv.per][0].toLowerCase()} (${PERF[inv.per][1]}) y mi horizonte es de ${PLA[inv.pla][1]}. Prefiero ${REG[inv.reg][1]}, con ${EST[inv.est][1]}.${evitar} Sostenibilidad: ${ESG[inv.esg][1]}. Haz un análisis completo del mercado ahora mismo y dime qué harías tú en mi lugar: en qué empresas, acciones, fondos o productos concretos meterías esta cantidad, cuánto en cada uno y por qué con mi situación.`,inv.ultima);
 }
 
 const chipsHTML=(obj,actual,attr)=>Object.entries(obj).map(([k,[t]])=>`<button class="chip${k===actual?' on':''}" data-${attr}="${k}">${t}</button>`).join('');
@@ -581,12 +677,18 @@ function renderInversion(bajar){
   $('gMod').innerHTML=chipsHTML(MOD,inv.mod,'mod');
   $('gPer').innerHTML=chipsHTML(PERF,inv.per,'per');
   $('gPla').innerHTML=chipsHTML(PLA,inv.pla,'pla');
+  $('gReg').innerHTML=chipsHTML(REG,inv.reg,'reg');
+  $('gEst').innerHTML=chipsHTML(EST,inv.est,'est');
+  $('gEsg').innerHTML=chipsHTML(ESG,inv.esg,'esg');
+  $('gEvi').innerHTML=Object.entries(EVI).map(([k,[t]])=>`<button class="chip${inv.evi.includes(k)?' on':''}" data-evi="${k}" aria-pressed="${inv.evi.includes(k)}">${t}</button>`).join('');
+  const lista=Cartera.htmlLista(inv.precios,!!IA.td);
+  $('misProps').innerHTML=lista;$('misProps').style.display=lista?'':'none';
   $('perTxt').textContent=PERF[inv.per][1].replace(/^./,c=>c.toUpperCase());
   $('btnAnalizar').disabled=inv.cargando;
   $('btnNueva').style.display=CH.length&&!inv.cargando?'':'none';
-  $('chat').innerHTML=CH.map(m=>m.rol==='u'
+  $('chat').innerHTML=CH.map((m,i)=>m.rol==='u'
       ?`<div class="msg u">${esc(m.texto)}</div>`
-      :`<div class="msg a">${formatear(m.texto)}${(m.fuentes&&m.fuentes.length)?`<div class="fuentes"><b>Fuentes</b>${m.fuentes.slice(0,8).map(f=>`<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.titulo)}</a>`).join('')}</div>`:''}</div>`).join('')
+      :`<div class="msg a">${formatear(m.texto)}${m.propuesta?Cartera.html(m.propuesta,{precios:m.precios,avisos:m.avisos,idx:i,guardada:m.guardada}):''}${m.avisoLectura?`<p class="muted">${esc(m.avisoLectura)}</p>`:''}${(m.fuentes&&m.fuentes.length)?`<div class="fuentes"><b>Fuentes</b>${m.fuentes.slice(0,8).map(f=>`<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.titulo)}</a>`).join('')}</div>`:''}</div>`).join('')
     +(inv.cargando?'<div class="cargando"><span class="spin"></span><span>Descargando datos de mercado y analizando… puede tardar un minuto.</span></div>':'')
     +(inv.error?`<div class="card err"><p style="margin:0">${esc(inv.error)}</p><div class="acts">${!IA.clave?'<button class="btn" data-a="ayuda">¿Cómo consigo la clave?</button><button class="btn ghost" data-a="config">Configurar</button>':''}${inv.pendiente&&IA.clave?'<button class="btn" data-a="reintentar">Reintentar</button>':''}</div></div>`:'');
   if(bajar){const u=$('chat').lastElementChild;if(u)u.scrollIntoView({behavior:'smooth',block:'start'})}
@@ -619,9 +721,25 @@ function hojaConfig(){
   <label for="iaClave">Clave de Gemini</label><input class="f" id="iaClave" type="password" autocomplete="off" value="${esc(IA.clave)}">
   <label for="iaModelo">Modelo</label><input class="f" id="iaModelo" autocomplete="off" value="${esc(IA.modelo)}" placeholder="${MODELO_DEF}">
   <p class="muted">Deja el modelo vacío para usar ${MODELO_DEF}. La clave se guarda solo en este dispositivo.</p>
+  <label for="iaTd">Clave de Twelve Data (opcional)</label><input class="f" id="iaTd" type="password" autocomplete="off" value="${esc(IA.td||'')}">
+  <p class="muted">Con ella, las propuestas muestran precios reales y puedes ver cómo les habría ido. Es gratis (800 consultas al día) y cubre acciones y ETF de EE. UU. <a href="https://twelvedata.com/register" target="_blank" rel="noopener">Conseguir la clave</a></p>
   <button class="btn ghost" data-a="ayuda">¿Cómo consigo mi clave gratis?</button>
   <div class="acts">${IA.clave?'<button class="btn danger" data-a="quitarClave">Quitar clave</button>':''}<span class="sp"></span><button class="btn ghost" data-a="cerrar">Cancelar</button><button class="btn" data-a="guardarIA">Guardar</button></div>`);
 }
+
+const ACC_CARTERA={
+  guardarProp:b=>{const m=CH[+b.dataset.i];if(!m||!m.propuesta||m.guardada)return;
+    if(Cartera.guardarPropuesta(m.propuesta,m.ctx,m.precios)){m.guardada=true;saveChat();renderInversion();toast('Propuesta guardada en Mis propuestas',false)}
+    else toast('No se pudo guardar la propuesta',false)},
+  compradoProp:b=>{Cartera.alternarComprado(+b.dataset.id,+b.dataset.i);renderInversion()},
+  // Borrar pide confirmación: lo marcado como comprado también se le pasa al asesor.
+  borrarProp:b=>abrir(`<h2>¿Borrar esta propuesta?</h2><p class="muted">Se borra también lo que marcaste como comprado, y el asesor dejará de tenerlo en cuenta. No se puede deshacer.</p>
+    <div class="acts"><span class="sp"></span><button class="btn ghost" data-a="cerrar">Cancelar</button><button class="btn" style="background:var(--rojo)" data-a="borrarPropSi" data-id="${esc(b.dataset.id)}">Borrar</button></div>`),
+  borrarPropSi:b=>{Cartera.borrarPropuesta(+b.dataset.id);cerrar();renderInversion();toast('Propuesta borrada',false)},
+  preciosProp:async b=>{if(!IA.td)return;b.disabled=true;b.textContent='Actualizando…';
+    const precios=await Cartera.cotizar(Cartera.cargar().flatMap(e=>e.productos),IA.td);
+    inv.precios=Cartera.fusionarPrecios(inv.precios,precios);renderInversion()},
+};
 
 const ACC={
   cuentas:()=>volver(),
@@ -649,13 +767,13 @@ const ACC={
   ayuda:hojaAyuda,
   config:hojaConfig,
   cerrar:()=>cerrar(),
-  guardarIA:()=>{IA={clave:$('iaClave').value.trim(),modelo:$('iaModelo').value.trim()||MODELO_DEF};saveIA();
+  guardarIA:()=>{IA={clave:$('iaClave').value.trim(),modelo:$('iaModelo').value.trim()||MODELO_DEF,td:$('iaTd').value.trim()};saveIA();
     if(IA.clave&&inv.error&&!inv.cargando)inv.error=null;cerrar();renderInversion();toast(IA.clave?'Clave guardada':'Sin clave',false)},
   quitarClave:()=>{IA.clave='';saveIA();cerrar();renderInversion();toast('Clave eliminada de este dispositivo',false)},
   analizar,
   enviar:()=>{const t=$('pregunta').value;if(t.trim()&&!inv.cargando){$('pregunta').value='';preguntar(t)}},
   reintentar:()=>{const p=inv.pendiente;if(p)preguntar(p)},
-  nueva:()=>{CH=[];inv.error=null;inv.pendiente=null;saveChat();renderInversion()}
+  nueva:()=>{CH=[];inv.error=null;inv.pendiente=null;inv.ultima=null;saveChat();renderInversion()}
 };
 
 // Generado a partir de gen/reglas.py (mismas reglas que la versión Android)
@@ -1500,10 +1618,15 @@ function pedirReset(){
 document.addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;
   const ds=t.dataset;
+  if(ds.a&&ACC_CARTERA[ds.a]){ACC_CARTERA[ds.a](t);return}
   if(ds.a&&ACC[ds.a]){ACC[ds.a]();return}
-  if(ds.mod){inv.mod=ds.mod;renderInversion();return}
-  if(ds.per){inv.per=ds.per;renderInversion();return}
-  if(ds.pla){inv.pla=ds.pla;renderInversion();return}
+  if(ds.mod){inv.mod=ds.mod;saveInv();renderInversion();return}
+  if(ds.per){inv.per=ds.per;saveInv();renderInversion();return}
+  if(ds.pla){inv.pla=ds.pla;saveInv();renderInversion();return}
+  if(ds.reg){inv.reg=ds.reg;saveInv();renderInversion();return}
+  if(ds.est){inv.est=ds.est;saveInv();renderInversion();return}
+  if(ds.esg){inv.esg=ds.esg;saveInv();renderInversion();return}
+  if(ds.evi){inv.evi=inv.evi.includes(ds.evi)?inv.evi.filter(x=>x!==ds.evi):inv.evi.concat(ds.evi);saveInv();renderInversion();return}
   if(ds.p){periodo=ds.p;renderResumen();renderGraficos();return}
   if(ds.v){ir(ds.v);return}
   if(ds.c){const c=S.conceptos.find(x=>String(x.id)===ds.c);if(c)formConcepto(c,c.tipo==='INGRESO'?['INGRESO']:['GASTO_FIJO','GASTO_VARIABLE']);return}
@@ -1561,6 +1684,7 @@ document.addEventListener('change',alCambiar);
 $('modal').addEventListener('click',e=>{if(e.target.id==='modal')cerrar()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')cerrar()});
 M.iniciarHoja($('modal'),$('sheet'),cerrar);
+Cartera.iniciar({E,esc,donut,colores:PALETA_SUB});
 const hojaAbierta=()=>$('modal').classList.contains('on');
 G.iniciar({
   fab:$('fab'),

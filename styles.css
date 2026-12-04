@@ -498,6 +498,35 @@ button.ley{cursor:pointer}
 ul.notas{padding-left:20px;margin:6px 0}
 ul.notas li{margin:6px 0}
 
+/* ---------- Propuesta del asesor (cartera.js) ---------- */
+.propuesta{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.propuesta h3{margin:0 0 4px}
+.propuesta .donut .c b{font-size:18px}
+.pr-item{position:relative;margin-top:10px;padding:12px 14px 12px 18px;border-radius:14px;background:var(--bg);border:1px solid var(--edge)}
+.pr-item::before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:4px;border-radius:0 4px 4px 0;background:var(--c)}
+.pr-cab{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.pr-imp{font-weight:800;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+.pr-imp small{display:block;font-size:12px;font-weight:600;color:var(--mute)}
+.pr-meta{margin-top:2px;font-size:12.5px;color:var(--mute)}
+.pr-item p{margin:8px 0 0;font-size:14.5px;line-height:1.5}
+.pr-riesgo{color:var(--mute)}
+.pr-precio{margin-top:8px;font-size:13px;font-weight:650;font-variant-numeric:tabular-nums}
+.pr-aviso{margin:10px 0;padding:12px 14px;border-radius:14px;background:light-dark(#F9DEDC,#4A1A1A)}
+.pr-aviso ul{margin:6px 0 0;padding-left:18px;font-size:14px}
+.pr-guardada{padding:12px 0;border-top:1px solid var(--line)}
+.pr-guardada:first-of-type{border-top:0}
+.pr-fila{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}
+.pr-fila:last-of-type{border-bottom:0}
+.pr-nom{flex:1;font-size:15px;line-height:1.35}
+.pr-fila small{font-weight:500}
+.pr-der{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+.pr-der .n{font-weight:650}
+.pr-cambio{margin-left:6px;font-weight:750}
+.pr-cambio.sube{color:var(--teal)}
+.pr-cambio.baja{color:var(--rojo)}
+.pr-check{min-height:36px;padding:0 11px;border:1.5px solid var(--line);border-radius:999px;background:none;color:var(--mute);font:inherit;font-size:12.5px;font-weight:650;cursor:pointer;transition:background-color var(--m-dur-fast) var(--m-ease-smooth),color var(--m-dur-fast) var(--m-ease-smooth)}
+.pr-check.on{background:var(--pill);border-color:transparent;color:var(--teal)}
+
 /* ---------- Motion ---------- */
 @keyframes gira{to{transform:rotate(360deg)}}
 @keyframes aparece{from{opacity:0}}

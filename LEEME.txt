@@ -21,11 +21,31 @@ el botón "¿Cómo consigo mi clave?" explica los pasos:
 3. En la app: Inversión > Configurar > pegar la clave > Guardar.
 
 Usa el modelo gratuito gemini-3.5-flash-lite. Si está saturado, la app reintenta
-y prueba sola otros modelos gratuitos. Como los modelos gratuitos no buscan en
-Google, la página descarga antes los datos del momento de fuentes gratuitas:
+y prueba sola otros modelos gratuitos. Primero pide a Gemini que busque en Google
+(precios y noticias actuales); si tu clave no lo permite, repite sin búsqueda.
+Además, la página descarga antes los datos del momento de fuentes gratuitas:
 CoinGecko (Bitcoin, Ethereum, oro), Banco Central Europeo (tipos, inflación,
 euro/dólar) y GDELT (noticias). Los índices de bolsa (MSCI World, S&P 500...)
 no están disponibles desde el navegador; la versión Android sí los tiene.
+
+Parámetros: cantidad, una vez o cada mes, riesgo, plazo, región, estilo
+(dividendos o crecimiento), sectores a evitar y sostenibilidad. Se recuerdan
+en el dispositivo. El asesor también recibe el saldo de tus cuentas (para saber
+si tienes colchón) y lo que hayas marcado como comprado.
+
+Propuesta: el asesor termina con "Lo que haría yo con tu dinero" y la app la
+dibuja como tarjetas con un gráfico. La app comprueba sola que el reparto sume la
+cantidad, que ninguna empresa pase del 10 %, que las acciones sueltas no pasen
+del 40 % y que a un perfil conservador o a menos de 1 año no le proponga
+acciones. Si no se cumple, se lo pide corregir una vez; si aun así no cumple,
+lo avisa en la propia propuesta.
+
+Mis propuestas y precios (opcional): con una clave gratuita de Twelve Data
+(https://twelvedata.com/register, 800 consultas al día) las tarjetas muestran el
+precio real y puedes guardar propuestas, marcar lo que compraste y pulsar
+"Actualizar precios" para ver cómo les habría ido. El plan gratuito cubre
+acciones y ETF de EE. UU.; los de bolsas europeas suelen salir "no disponible".
+Se pega en Inversión > Configurar.
 
 La clave se guarda solo en ese dispositivo. NO la escribas en ningún archivo
 de este repositorio: GitHub es público y alguien podría usarla.
