@@ -20,20 +20,25 @@ function cargarEjemplo(){
   save();render();toast('Datos de ejemplo cargados; bórralos con «Borrar todo»',false);
 }
 
+// Copia completa: todas las cuentas, correcciones y propuestas (sin claves). Ver datos.js.
 function exportar(){
-  abrir(`<h2>Exportar datos</h2><p class="muted">Guarda este texto (en Notas, por ejemplo) o descárgalo. Con él recuperas todo desde «Importar».</p>
-  <textarea class="f" id="jOut" readonly>${esc(JSON.stringify(S))}</textarea>
-  <div class="acts"><button class="btn ghost" id="descargar">Descargar archivo</button><span class="sp"></span><button class="btn ghost" id="fCan">Cerrar</button><button class="btn" id="copiar">Copiar</button></div>`);
+  abrir(`<h2>Copia de seguridad</h2><p class="muted">Incluye todas tus cuentas y bancos, lo que la app ha aprendido y tus propuestas guardadas. No incluye tus claves.</p>
+  <button class="btn" data-a="compartirCopia" style="width:100%">Guardar en Archivos o iCloud</button>
+  <p class="muted" style="margin:8px 0 0">En el iPhone, elige «Guardar en Archivos» y una carpeta de iCloud Drive: así la tendrás aunque pierdas el móvil.</p>
+  <details style="margin-top:14px"><summary>Copiar como texto (por ejemplo, en Notas)</summary>
+  <textarea class="f" id="jOut" readonly>${esc(textoCopia())}</textarea>
+  <div class="acts"><button class="btn ghost" id="copiar">Copiar</button></div></details>
+  <div class="acts"><button class="btn ghost" id="descargar">Descargar archivo</button><span class="sp"></span><button class="btn ghost" id="fCan">Cerrar</button></div>`);
 }
 function copiar(){
   const b=$('copiar'),falla=()=>{$('jOut').select();b.textContent='Selecciona y copia'};
-  try{navigator.clipboard.writeText(JSON.stringify(S)).then(()=>{b.textContent='¡Copiado!'},falla)}catch(e){falla()}
+  try{navigator.clipboard.writeText(textoCopia()).then(()=>{b.textContent='¡Copiado!';marcarCopia()},falla)}catch(e){falla()}
 }
 function descargar(){
-  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));a.download='misfinanzas-'+iso(new Date())+'.json';document.body.appendChild(a);a.click();a.remove()}catch(e){}
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([textoCopia()],{type:'application/json'}));a.download=nombreCopia();document.body.appendChild(a);a.click();a.remove();marcarCopia()}catch(e){}
 }
 function importar(){
-  abrir(`<h2>Importar datos</h2><p class="muted">Elige el archivo de una copia o pega su texto. Sustituirá los datos actuales.</p>
+  abrir(`<h2>Importar datos</h2><p class="muted">Elige el archivo de una copia o pega su texto. Una copia completa sustituye todas las cuentas; una copia antigua, solo la cuenta que tienes abierta.</p>
   <input type="file" class="f" id="jFile" accept=".json,application/json,text/plain">
   <textarea class="f" id="jIn" placeholder="O pega aquí la copia" style="margin-top:10px"></textarea>
   <p class="muted" id="jErr"></p>
@@ -56,6 +61,7 @@ function limpiarCopia(d){
       const o={id:g.id,descripcion:texto(g.descripcion,300)||'Movimiento',importe:g.importe,fecha:g.fecha,tipo:g.tipo,
         subcategoria:typeof g.subcategoria==='string'?g.subcategoria.slice(0,40):null,atribuidoA:idONulo(g.atribuidoA)};
       if(typeof g.clave==='string')o.clave=g.clave.slice(0,200);
+      if(esId(g.devolucionDe))o.devolucionDe=g.devolucionDe;
       return o;
     });
   const derechos=(Array.isArray(d.derechos)?d.derechos:[]).filter(x=>x&&esId(x.id)&&Number.isFinite(x.importe)&&esFecha(x.fecha))
@@ -64,12 +70,13 @@ function limpiarCopia(d){
   const ahorro=Math.min(50,Math.max(0,Number(d.ahorro)||0));
   const total=d.conceptos.length+d.gastos.length+(Array.isArray(d.derechos)?d.derechos.length:0);
   const omitidos=total-conceptos.length-gastos.length-derechos.length;
-  return {datos:{conceptos,gastos,derechos,ahorro},omitidos};
+  return {datos:{conceptos,gastos,derechos,ahorro,presupuestos:limpiarPresupuestos(d.presupuestos)},omitidos};
 }
 
 function hacerImportar(){
   try{
     const d=JSON.parse($('jIn').value);
+    if(d&&d.tipo===TIPO_COPIA){restaurarCopiaCompleta(limpiarCopiaCompleta(d));return}
     const {datos,omitidos}=limpiarCopia(d);
     S=datos;
     save();cerrar();render();

@@ -28,9 +28,10 @@ function renderPrevision(){
 
 function renderResumen(){
   const r=calcular(periodo),P=PER[periodo];
-  document.querySelectorAll('.seg button').forEach(b=>b.classList.toggle('on',b.dataset.p===periodo));
+  document.querySelectorAll('.seg button').forEach(b=>{b.classList.toggle('on',b.dataset.p===periodo);b.setAttribute('aria-pressed',String(b.dataset.p===periodo))});
   M.indicador(document.querySelector('.seg'),['SEMANA','MES','ANO'].indexOf(periodo));
-  $('aviso').innerHTML=S.conceptos.some(c=>c.tipo==='INGRESO')?'':`<div class="card"><h2>Empieza por aquí</h2><p>Añade tus ingresos en <b>Ingresos</b> y tus gastos fijos y variables en <b>Gastos</b>. Luego apunta en <b>Registro</b> lo que te gastes.</p><button class="btn ghost" id="ejemplo">Probar con datos de ejemplo</button></div>`;
+  if($('copiaEstado'))$('copiaEstado').textContent=estadoCopia();
+  $('aviso').innerHTML=S.conceptos.some(c=>c.tipo==='INGRESO')?avisosDatos():`<div class="card"><h2>Empieza por aquí</h2><p>Añade tus ingresos en <b>Ingresos</b> y tus gastos fijos y variables en <b>Gastos</b>. Luego apunta en <b>Registro</b> lo que te gastes.</p><button class="btn ghost" id="ejemplo">Probar con datos de ejemplo</button></div>`;
   const neg=r.cap<0;
   $('hero').classList.toggle('neg',neg);
   const pc=r.cap>0?Math.min(100,(r.gC+r.exc+r.gP)/r.cap*100):0;
@@ -91,7 +92,7 @@ function renderListas(){
       :`<span class="amt"${esIng?` style="color:${dest?'var(--mute)':'var(--teal)'}"`:''}>${esIng&&x.importe>=0?'+':''}${E(x.importe)}</span>`;
     return `<button class="item" data-g="${x.id}"><span class="t"><b>${esc(x.descripcion)}</b><span class="muted">${fmtFecha(x.fecha)} · ${esc(TIPOG[x.tipo]||x.tipo)} · ${esc(nombreSub(x.tipo,x.subcategoria))}</span>`
       +(dev>0?`<span class="devuelto">Te han devuelto ${E(dev)}</span>`:'')
-      +(devolucion?'<span class="devuelto">Devolución: resta de tus gastos</span>':'')
+      +(devolucion?`<span class="devuelto">${x.devolucionDe!=null&&porId[x.devolucionDe]?'Devolución de «'+esc(porId[x.devolucionDe].descripcion)+'»':'Devolución: resta de tus gastos'}</span>`:'')
       +(dest?`<span class="devuelto">↩ Devuelto por «${esc(dest.descripcion)}»</span>`:'')
       +`</span>${importe}</button>`;
   }).join(''):vacio('Apunta aquí lo que te gastas: caprichos, gastos variables y gastos puntuales (dentista, un regalo…). O importa el extracto de tu banco.'));

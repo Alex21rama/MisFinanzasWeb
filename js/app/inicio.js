@@ -42,10 +42,23 @@ const ACC={
   ayuda:hojaAyuda,
   config:hojaConfig,
   cerrar:()=>cerrar(),
-  guardarIA:()=>{IA={clave:$('iaClave').value.trim(),modelo:$('iaModelo').value.trim()||MODELO_DEF,td:$('iaTd').value.trim()};saveIA();
-    if(IA.clave&&inv.error&&!inv.cargando)inv.error=null;cerrar();renderInversion();toast(IA.clave?'Clave guardada':'Sin clave',false)},
-  quitarClave:()=>{IA.clave='';saveIA();cerrar();renderInversion();toast('Clave eliminada de este dispositivo',false)},
+  guardarIA:async()=>{
+    const nueva=$('iaClave').value.trim(),pin=$('iaPin').value,anterior=IA;
+    IA={clave:nueva||(anterior.claveCifrada?anterior.clave:''),modelo:$('iaModelo').value.trim()||MODELO_DEF,td:$('iaTd').value.trim()};
+    if(!nueva&&anterior.claveCifrada)IA.claveCifrada=anterior.claveCifrada;
+    if(pin){
+      if(pin.length<Cifrado.MIN_PIN){toast('El PIN debe tener al menos 4 cifras',false);IA=anterior;return}
+      const texto=nueva||anterior.clave;if(!texto){toast('Pega la clave para protegerla con el PIN',false);IA=anterior;return}
+      IA.claveCifrada=await Cifrado.cifrar(texto,pin);IA.clave=texto;
+    }
+    saveIA();if(tieneClave()&&inv.error&&!inv.cargando)inv.error=null;cerrar();renderInversion();
+    toast(IA.claveCifrada?'Clave guardada y protegida con PIN':tieneClave()?'Clave guardada':'Sin clave',false)},
+  quitarClave:()=>{IA.clave='';delete IA.claveCifrada;if(esperaPin){const r=esperaPin;esperaPin=null;r(false)}saveIA();cerrar();renderInversion();toast('Clave eliminada de este dispositivo',false)},
   analizar,
+  pinOk,pinCancelar,
+  hacerCopia:exportar,compartirCopia,posponerCopia,
+  verDevol:hojaDevolucionesAntiguas,corregirDevol:corregirDevoluciones,ignorarDevol:ignorarDevoluciones,
+  presupuestos:hojaPresupuestos,guardarPresupuestos,
   enviar:()=>{const t=$('pregunta').value;if(t.trim()&&!inv.cargando){$('pregunta').value='';preguntar(t)}},
   reintentar:()=>{const p=inv.pendiente;if(p)preguntar(p)},
   nueva:()=>{CH=[];inv.error=null;inv.pendiente=null;inv.ultima=null;saveChat();renderInversion()}
@@ -134,4 +147,10 @@ $('ahorro').addEventListener('input',e=>{S.ahorro=Number(e.target.value);save();
 
 $('hoy').textContent=new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'});
 mostrarInicio();
+// Evolución: tocar (o Intro sobre) un mes enseña su detalle.
+document.addEventListener('click',e=>{const g=e.target.closest&&e.target.closest('[data-mes]');if(g)elegirMesEvolucion(g.dataset.mes)});
+document.addEventListener('keydown',e=>{const g=e.target.closest&&e.target.closest('[data-mes]');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();elegirMesEvolucion(g.dataset.mes)}});
+// Que Safari no borre los datos por falta de espacio, y el aviso pendiente tras restaurar una copia.
+pedirPersistencia();
+try{const a=sessionStorage.getItem(KEY_AVISO_INICIO);if(a){sessionStorage.removeItem(KEY_AVISO_INICIO);toast(a,false)}}catch(e){}
 try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}

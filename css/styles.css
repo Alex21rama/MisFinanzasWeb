@@ -527,6 +527,28 @@ ul.notas li{margin:6px 0}
 .pr-check{min-height:36px;padding:0 11px;border:1.5px solid var(--line);border-radius:999px;background:none;color:var(--mute);font:inherit;font-size:12.5px;font-weight:650;cursor:pointer;transition:background-color var(--m-dur-fast) var(--m-ease-smooth),color var(--m-dur-fast) var(--m-ease-smooth)}
 .pr-check.on{background:var(--pill);border-color:transparent;color:var(--teal)}
 
+/* ---------- Presupuestos (js/app/presupuestos.js) ---------- */
+.presu{margin-top:12px}
+.presu-cab{display:flex;justify-content:space-between;gap:10px;font-size:15px}
+.presu-cab .n{font-weight:650}
+.presu .mbar{margin:7px 0 0}
+.mbar i.cerca{background:var(--claret)}
+.presu-aviso{margin:5px 0 0;font-size:13px;font-weight:650;color:var(--rojo)}
+
+/* ---------- Evolución 12 meses (js/app/evolucion.js) ---------- */
+.ev-ley{display:flex;gap:16px;font-size:13px;color:var(--mute)}
+.ev-ley i{display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:3px;vertical-align:-1px}
+.ev-svg{display:block;width:100%;height:auto;margin-top:10px;overflow:visible}
+.ev-svg text{font:600 10px "Archivo",system-ui,sans-serif;fill:var(--mute)}
+.ev-ing,i.ev-ing{fill:var(--c-fijo);background:var(--c-fijo)}
+.ev-gas,i.ev-gas{fill:var(--c-capricho);background:var(--c-capricho)}
+.ev-mes{cursor:pointer;outline:none}
+.ev-mes:focus-visible rect:first-child{stroke:var(--claret);stroke-width:2}
+.ev-mes.sel text{fill:var(--ink)}
+.ev-mes:not(.sel) .ev-ing,.ev-mes:not(.sel) .ev-gas{opacity:.55}
+.ev-detalle{margin-top:10px;padding:10px 12px;border-radius:14px;background:var(--bg)}
+details summary{cursor:pointer;font-weight:650;color:var(--teal)}
+
 /* ---------- Motion ---------- */
 @keyframes gira{to{transform:rotate(360deg)}}
 @keyframes aparece{from{opacity:0}}

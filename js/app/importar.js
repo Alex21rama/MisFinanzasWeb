@@ -233,8 +233,24 @@ function aprendida(k){
   if(v==='IGNORAR')return {tipo:null,sub:null};
   const [t,sb]=String(v).split('|');return TIPOG[t]?{tipo:t,sub:sb||null}:null;
 }
-function sugerir(desc,imp){
+// Palabras con las que los bancos marcan una devolución o un reembolso.
+const PAL_DEVOLUCION=['devol','reembols','refund','retroces','anulacion','abono compra','cancelacion compra'];
+const esDevolucion=desc=>{const d=normalizar(desc);return PAL_DEVOLUCION.some(w=>d.includes(w))};
+// Compra original de una devolución: mismo comercio, antes y como mucho 120 días, por un importe igual o mayor.
+const DIAS_DEVOLUCION=120;
+function compraOriginal(desc,imp,fecha){
+  const k=claveComercio(desc);if(!k||!fecha)return null;
+  const lim=new Date(fecha+'T12:00');lim.setDate(lim.getDate()-DIAS_DEVOLUCION);const desde=iso(lim);
+  return S.gastos.filter(g=>g.tipo!=='INGRESO'&&g.importe>0&&g.fecha<=fecha&&g.fecha>=desde&&g.importe>=imp-0.005&&claveComercio(g.descripcion)===k)
+    .sort((a,b)=>b.fecha.localeCompare(a.fecha))[0]||null;
+}
+function sugerir(desc,imp,fecha){
   const k=claveComercio(desc),a=k?aprendida(k):null;if(a)return a;
+  // Entra dinero de un comercio donde compraste: es una devolución, va al mismo tipo del gasto y resta de él.
+  if(imp>0){
+    const c=compraOriginal(desc,imp,fecha);if(c)return {tipo:c.tipo,sub:c.subcategoria||'otros'};
+    if(esDevolucion(desc)){const r=REGLAS.find(([t,,pal])=>t!=='INGRESO'&&t!=='IGNORAR'&&pal.some(w=>(' '+normalizar(desc)+' ').includes(w)));if(r)return {tipo:r[0],sub:r[1]}}
+  }
   const r=reglaPara(desc,imp);
   if(r)return r[0]==='IGNORAR'?{tipo:null,sub:null}:{tipo:r[0],sub:r[1]};
   return imp>0?{tipo:'INGRESO',sub:'otros'}:{tipo:'CAPRICHO',sub:'otros'};
@@ -249,7 +265,7 @@ async function importarArchivo(archivo){
     const {movs,avisos,saldoFinal}=interpretar(await leerExtracto(await archivo.arrayBuffer()));
     const ya=new Set(S.gastos.map(g=>g.clave).filter(Boolean));
     const claves=clavesMov(movs);
-    const filas=movs.map((m,i)=>{const sg=sugerir(m.descripcion,m.importe);
+    const filas=movs.map((m,i)=>{const sg=sugerir(m.descripcion,m.importe,m.fecha);
       return {id:i,mov:m,clave:claves[i],sugerido:sg,tipo:sg.tipo,sub:sg.sub,dudoso:!esSeguro(m.descripcion,m.importe),dup:ya.has(claves[i])}})
       .sort((a,b)=>b.mov.fecha.localeCompare(a.mov.fecha));
     IMP={filas,avisos,saldoFinal,error:filas.length?null:(avisos[0]||'No he encontrado movimientos.')};
@@ -306,7 +322,8 @@ function hojaImport(){
 
 async function clasificarImportIA(){
   if(!IMP||!IMP.filas||IMP.ia)return;
-  if(!IA.clave){IMP.msgIA='Para usar la IA, pon tu clave gratis de Gemini en Inversión › Configurar.';hojaImport();return}
+  if(!tieneClave()){IMP.msgIA='Para usar la IA, pon tu clave gratis de Gemini en Inversión › Configurar.';hojaImport();return}
+  if(!await claveLista()){hojaImport();return}
   let obj=IMP.filas.filter(f=>!f.dup&&f.dudoso);
   if(!obj.length)obj=IMP.filas.filter(f=>!f.dup);
   if(!obj.length)return;
@@ -371,7 +388,12 @@ async function geminiTexto(prompt){
 function confirmarImport(){
   const sel=aImportar();if(!sel.length)return;
   const base=Date.now()*1000;
-  sel.forEach((f,i)=>S.gastos.push({id:base+i,descripcion:f.mov.descripcion,importe:importeConSigno(f),fecha:f.mov.fecha,tipo:f.tipo,subcategoria:f.sub||null,clave:f.clave}));
+  sel.forEach((f,i)=>{
+    const g={id:base+i,descripcion:f.mov.descripcion,importe:importeConSigno(f),fecha:f.mov.fecha,tipo:f.tipo,subcategoria:f.sub||null,clave:f.clave};
+    // Devolución: se enlaza con la compra original para enseñar de qué es.
+    if(g.tipo!=='INGRESO'&&g.importe<0){const c=compraOriginal(g.descripcion,-g.importe,g.fecha);if(c)g.devolucionDe=c.id}
+    S.gastos.push(g);
+  });
   IMP.filas.filter(f=>!f.dup&&(f.tipo!==f.sugerido.tipo||(f.sub||null)!==(f.sugerido.sub||null))).forEach(f=>{
     const k=claveComercio(f.mov.descripcion);if(k)APR[k]=f.tipo?f.tipo+'|'+(f.sub||''):'IGNORAR';
   });

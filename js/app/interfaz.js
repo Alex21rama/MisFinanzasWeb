@@ -2,14 +2,14 @@
 // Parte de la app Mis Finanzas: los archivos de js/app/ se cargan en orden desde index.html y comparten
 // sus constantes y funciones. El código que se ejecuta al arrancar va en inicio.js, el último.
 
-function render(){G.flip(()=>{renderPatrimonio();renderResumen();renderGraficos();renderDerechosCard();renderListas();renderInversion()})}
+function render(){G.flip(()=>{renderPatrimonio();renderResumen();renderGraficos();renderDerechosCard();renderListas();renderInversion();renderPresupuestos();renderEvolucion()})}
 
 const ORDEN_VISTAS=[...document.querySelectorAll('#tabs button')].map(b=>b.dataset.v);
 function ir(v){
   const cambia=vista!==v,dir=Math.sign(ORDEN_VISTAS.indexOf(v)-ORDEN_VISTAS.indexOf(vista));
   vista=v;
   document.querySelectorAll('.vista').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
-  document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  document.querySelectorAll('nav.tabs button').forEach(b=>{b.classList.toggle('on',b.dataset.v===v);if(b.dataset.v===v)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   M.indicador($('tabs'),[...$('tabs').querySelectorAll('button')].findIndex(b=>b.dataset.v===v));
   M.presencia($('fab'),v!=='resumen'&&v!=='inversion',M.presets.moneda);
   $('askbar').classList.toggle('on',v==='inversion');
@@ -17,10 +17,15 @@ function ir(v){
   if(cambia){M.entrar($('v-'+v),'.hero,.card,.grp,.item,.derecho,.msg');G.entrarLado($('v-'+v),dir)}
 }
 
-function abrir(html){$('sheet').innerHTML=html;M.abrirHoja($('modal'),$('sheet'))}
+// La hoja se anuncia con su título (VoiceOver lee el h2 al abrirla).
+function abrir(html){
+  const sh=$('sheet');sh.innerHTML=html;
+  const h=sh.querySelector('h2');if(h){h.id='sheetTitulo';sh.setAttribute('aria-labelledby','sheetTitulo')}else sh.removeAttribute('aria-labelledby');
+  M.abrirHoja($('modal'),sh);
+}
 function cerrar(){M.cerrarHoja($('modal'),$('sheet'));F=null}
 const botones=edit=>`<div class="acts">${edit?'<button class="btn danger" id="fDel">Borrar</button>':''}<span class="sp"></span><button class="btn ghost" id="fCan">Cancelar</button><button class="btn" id="fOk">Guardar</button></div>`;
-const chips=(tipos,nombres)=>`<div class="chips" id="fTipos">${tipos.map(t=>`<button class="chip${t===F.tipo?' on':''}" data-t="${t}">${nombres[t]}</button>`).join('')}</div>`;
+const chips=(tipos,nombres)=>`<div class="chips" id="fTipos">${tipos.map(t=>`<button class="chip${t===F.tipo?' on':''}" data-t="${t}" aria-pressed="${t===F.tipo}">${nombres[t]}</button>`).join('')}</div>`;
 
 function formConcepto(c,tipos){
   F={k:'c',id:c?c.id:Date.now(),tipo:c?c.tipo:tipos[0]};
@@ -135,6 +140,8 @@ function guardar(){
     upsert(S.gastos,o);
   }
   save();cerrar();render();
+  // Aviso de presupuesto al apuntar un gasto de una categoría con límite.
+  if(F===null&&typeof avisoPresupuesto==='function'){const ult=S.gastos.find(x=>x.descripcion===nom&&x.importe===imp);const a=ult&&avisoPresupuesto(ult.tipo,ult.subcategoria);if(a)toast(a,false)}
 }
 
 const TOAST_MS=5000;

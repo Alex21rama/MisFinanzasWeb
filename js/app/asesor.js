@@ -15,7 +15,24 @@ try{IA=Object.assign(IA,JSON.parse(localStorage.getItem(KEY_IA)||'{}'))}catch(e)
 // gemini-2.5-flash era el modelo anterior; Google ya no lo da a claves nuevas
 if(!IA.modelo||IA.modelo==='gemini-2.5-flash')IA.modelo=MODELO_DEF;
 try{CH=JSON.parse(localStorage.getItem(KEY_CHAT)||'[]')}catch(e){}
-const saveIA=()=>{try{localStorage.setItem(KEY_IA,JSON.stringify(IA))}catch(e){}};
+// Con PIN, la clave solo se guarda cifrada; la versión legible vive en memoria mientras la app está abierta.
+const saveIA=()=>{try{const g=Object.assign({},IA);if(g.claveCifrada)delete g.clave;localStorage.setItem(KEY_IA,JSON.stringify(g))}catch(e){}};
+const tieneClave=()=>!!(IA.clave||IA.claveCifrada);
+let esperaPin=null;
+// Devuelve true cuando la clave está lista para usarse (pide el PIN si está cifrada y aún no se ha desbloqueado).
+function claveLista(){
+  if(IA.clave)return Promise.resolve(true);
+  if(!IA.claveCifrada)return Promise.resolve(false);
+  return new Promise(res=>{esperaPin=res;abrir(`<h2>Desbloquear tu clave</h2><p class="muted">Tu clave de Gemini está protegida con un PIN.</p>
+    <label for="pinIn">PIN</label><input class="f" id="pinIn" type="password" inputmode="numeric" autocomplete="off">
+    <p class="muted" id="pinErr" role="alert"></p>
+    <div class="acts"><button class="btn danger" data-a="quitarClave">Olvidé el PIN</button><span class="sp"></span><button class="btn ghost" data-a="pinCancelar">Cancelar</button><button class="btn" data-a="pinOk">Desbloquear</button></div>`)});
+}
+async function pinOk(){
+  try{IA.clave=await Cifrado.descifrar(IA.claveCifrada,$('pinIn').value);const r=esperaPin;esperaPin=null;cerrar();if(r)r(true)}
+  catch(e){$('pinErr').textContent='PIN incorrecto.'}
+}
+function pinCancelar(){const r=esperaPin;esperaPin=null;cerrar();if(r)r(false)}
 const saveChat=()=>{try{localStorage.setItem(KEY_CHAT,JSON.stringify(CH))}catch(e){}};
 const REG={GLOBAL:['Global','invertir en todo el mundo'],EUROPA:['Europa','invertir sobre todo en Europa'],EEUU:['EE. UU.','invertir sobre todo en Estados Unidos'],ESPANA:['España','invertir sobre todo en España']};
 const EST={EQUILIBRADO:['Equilibrado','un estilo equilibrado entre dividendos y crecimiento'],DIVIDENDOS:['Dividendos','empresas que reparten dividendos estables'],CRECIMIENTO:['Crecimiento','empresas de crecimiento']};
@@ -351,7 +368,8 @@ async function revisarPropuesta(hist,resp,ctx){
 async function preguntar(texto,ctx){
   texto=String(texto||'').trim();
   if(!texto||inv.cargando)return;
-  if(!IA.clave){inv.error='Primero necesitas tu clave gratis de Gemini.';inv.pendiente=texto;renderInversion();return}
+  if(!tieneClave()){inv.error='Primero necesitas tu clave gratis de Gemini.';inv.pendiente=texto;renderInversion();return}
+  if(!await claveLista())return;
   const hist=CH.concat([{rol:'u',texto}]);
   CH=hist;inv.cargando=true;inv.error=null;inv.pendiente=null;renderInversion(true);
   try{
@@ -374,14 +392,14 @@ function analizar(){
   preguntar(`Quiero invertir ${E(cant)} ${MOD[inv.mod][1]}. Mi perfil de riesgo es ${PERF[inv.per][0].toLowerCase()} (${PERF[inv.per][1]}) y mi horizonte es de ${PLA[inv.pla][1]}. Prefiero ${REG[inv.reg][1]}, con ${EST[inv.est][1]}.${evitar} Sostenibilidad: ${ESG[inv.esg][1]}. Haz un análisis completo del mercado ahora mismo y dime qué harías tú en mi lugar: en qué empresas, acciones, fondos o productos concretos meterías esta cantidad, cuánto en cada uno y por qué con mi situación.`,inv.ultima);
 }
 
-const chipsHTML=(obj,actual,attr)=>Object.entries(obj).map(([k,[t]])=>`<button class="chip${k===actual?' on':''}" data-${attr}="${k}">${t}</button>`).join('');
+const chipsHTML=(obj,actual,attr)=>Object.entries(obj).map(([k,[t]])=>`<button class="chip${k===actual?' on':''}" data-${attr}="${k}" aria-pressed="${k===actual}">${t}</button>`).join('');
 
 function renderInversion(bajar){
   const r=calcular('MES');
   $('invAhorro').innerHTML=esc(E(r.aho))+'<small> al mes</small>';
   $('invAhorroTxt').textContent=`${S.ahorro} % de tus ingresos · ${E(r.aho*12)} al año`;
   if(!$('invCant').value&&r.aho>0)$('invCant').value=Math.round(r.aho);
-  $('invSinClave').style.display=IA.clave?'none':'';
+  $('invSinClave').style.display=tieneClave()?'none':'';
   $('gMod').innerHTML=chipsHTML(MOD,inv.mod,'mod');
   $('gPer').innerHTML=chipsHTML(PERF,inv.per,'per');
   $('gPla').innerHTML=chipsHTML(PLA,inv.pla,'pla');
@@ -398,7 +416,7 @@ function renderInversion(bajar){
       ?`<div class="msg u">${esc(m.texto)}</div>`
       :`<div class="msg a">${formatear(m.texto)}${m.propuesta?Cartera.html(m.propuesta,{precios:m.precios,avisos:m.avisos,idx:i,guardada:m.guardada}):''}${m.avisoLectura?`<p class="muted">${esc(m.avisoLectura)}</p>`:''}${(m.fuentes&&m.fuentes.length)?`<div class="fuentes"><b>Fuentes</b>${m.fuentes.slice(0,8).map(f=>`<a href="${esc(urlSegura(f.url))}" target="_blank" rel="noopener noreferrer">${esc(f.titulo)}</a>`).join('')}</div>`:''}</div>`).join('')
     +(inv.cargando?'<div class="cargando"><span class="spin"></span><span>Descargando datos de mercado y analizando… puede tardar un minuto.</span></div>':'')
-    +(inv.error?`<div class="card err"><p style="margin:0">${esc(inv.error)}</p><div class="acts">${!IA.clave?'<button class="btn" data-a="ayuda">¿Cómo consigo la clave?</button><button class="btn ghost" data-a="config">Configurar</button>':''}${inv.pendiente&&IA.clave?'<button class="btn" data-a="reintentar">Reintentar</button>':''}</div></div>`:'');
+    +(inv.error?`<div class="card err"><p style="margin:0">${esc(inv.error)}</p><div class="acts">${!tieneClave()?'<button class="btn" data-a="ayuda">¿Cómo consigo la clave?</button><button class="btn ghost" data-a="config">Configurar</button>':''}${inv.pendiente&&tieneClave()?'<button class="btn" data-a="reintentar">Reintentar</button>':''}</div></div>`:'');
   if(bajar){const u=$('chat').lastElementChild;if(u)u.scrollIntoView({behavior:'smooth',block:'start'})}
 }
 
@@ -435,11 +453,13 @@ function hojaConfig(){
       <li>La clave de Twelve Data se guarda igual: si la pierdes, bórrala en tu panel de Twelve Data.</li>
     </ul>
   </div>
-  <label for="iaClave">Clave de Gemini</label><input class="f" id="iaClave" type="password" autocomplete="off" value="${esc(IA.clave)}">
+  <label for="iaClave">Clave de Gemini</label><input class="f" id="iaClave" type="password" autocomplete="off" value="${esc(IA.claveCifrada?'':IA.clave)}" placeholder="${IA.claveCifrada?'Protegida con PIN (déjala vacía para mantenerla)':''}">
+  <label for="iaPin">PIN para proteger la clave (opcional)</label><input class="f" id="iaPin" type="password" inputmode="numeric" autocomplete="new-password" placeholder="${IA.claveCifrada?'Ya está protegida':'Al menos 4 cifras'}">
+  <p class="muted">Con PIN, la clave se guarda cifrada y te lo pediré la primera vez que uses el asesor cada vez que abras la app. Si olvidas el PIN, borra la clave y vuelve a pegarla.</p>
   <label for="iaModelo">Modelo</label><input class="f" id="iaModelo" autocomplete="off" value="${esc(IA.modelo)}" placeholder="${MODELO_DEF}">
   <p class="muted">Deja el modelo vacío para usar ${MODELO_DEF}. La clave se guarda solo en este dispositivo.</p>
   <label for="iaTd">Clave de Twelve Data (opcional)</label><input class="f" id="iaTd" type="password" autocomplete="off" value="${esc(IA.td||'')}">
   <p class="muted">Con ella, las propuestas muestran precios reales y puedes ver cómo les habría ido. Es gratis (800 consultas al día) y cubre acciones y ETF de EE. UU. <a href="https://twelvedata.com/register" target="_blank" rel="noopener">Conseguir la clave</a></p>
   <button class="btn ghost" data-a="ayuda">¿Cómo consigo mi clave gratis?</button>
-  <div class="acts">${IA.clave?'<button class="btn danger" data-a="quitarClave">Quitar clave</button>':''}<span class="sp"></span><button class="btn ghost" data-a="cerrar">Cancelar</button><button class="btn" data-a="guardarIA">Guardar</button></div>`);
+  <div class="acts">${tieneClave()?'<button class="btn danger" data-a="quitarClave">Quitar clave</button>':''}<span class="sp"></span><button class="btn ghost" data-a="cerrar">Cancelar</button><button class="btn" data-a="guardarIA">Guardar</button></div>`);
 }

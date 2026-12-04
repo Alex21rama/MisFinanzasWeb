@@ -1,4 +1,4 @@
-const CACHE = 'misfinanzas-v22';
+const CACHE = 'misfinanzas-v23';
 const FILES = [
   './',
   'index.html',
@@ -7,6 +7,7 @@ const FILES = [
   'js/motion.js',
   'js/gestos.js',
   'js/cartera.js',
+  'js/cifrado.js',
   'js/app/nucleo.js',
   'js/app/resumen.js',
   'js/app/asesor.js',
@@ -16,11 +17,14 @@ const FILES = [
   'js/app/derechos.js',
   'js/app/interfaz.js',
   'js/app/copias.js',
+  'js/app/datos.js',
+  'js/app/presupuestos.js',
+  'js/app/evolucion.js',
   'js/app/inicio.js',
   'img/icon-180.png',
   'img/icon-192.png',
   'img/icon-512.png',
-  'vendor/xlsx-0.20.3.full.min.js',
+  // SheetJS (casi 1 MB) no se descarga al instalar: se guarda la primera vez que importas un Excel.
 ];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));

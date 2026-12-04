@@ -19,6 +19,7 @@
 <script src="js/motion.js"></script>
 <script src="js/gestos.js"></script>
 <script src="js/cartera.js"></script>
+<script src="js/cifrado.js"></script>
 </head>
 <body>
 <header><h1>Mis Finanzas</h1><button class="cuentachip" data-a="cuentas" id="cuentaChip" aria-label="Cambiar de cuenta"></button><span class="muted" id="hoy" style="flex-basis:100%"></span></header>
@@ -34,7 +35,9 @@
     <div class="card" id="desglose"></div>
     <div class="card" id="prev"></div>
     <div class="card" id="variables"></div>
+    <div class="card" id="presupuestos"></div>
     <div class="card" id="real"></div>
+    <div class="card" id="evolucion" style="display:none"></div>
     <div class="card" id="cardAhorro">
       <h2><span id="pctTitulo">Objetivo de ahorro</span>: <span id="pct"></span> %</h2>
       <input type="range" id="ahorro" min="0" max="50" step="5" aria-label="Porcentaje de ahorro">
@@ -42,8 +45,9 @@
     </div>
     <div class="card solo-cuenta">
       <h2>Copia de seguridad</h2>
-      <p class="muted">Los datos se guardan solo en este móvil. Haz una copia de vez en cuando por si se borran los datos de Safari.</p>
-      <div class="acts"><button class="btn ghost" id="exp">Exportar</button><button class="btn ghost" id="imp">Importar</button><span class="sp"></span><button class="btn danger" id="reset">Borrar todo</button></div>
+      <p class="muted">Los datos se guardan solo en este móvil. Haz una copia de vez en cuando por si se borran los datos de Safari o cambias de móvil. Incluye todas tus cuentas, pero no tus claves.</p>
+      <p class="muted" id="copiaEstado" style="margin:4px 0 0"></p>
+      <div class="acts"><button class="btn ghost" id="exp">Hacer copia</button><button class="btn ghost" id="imp">Importar</button><span class="sp"></span><button class="btn danger" id="reset">Borrar todo</button></div>
     </div>
   </section>
   <section class="vista" id="v-ingresos"><div id="l-ingresos"></div></section>
@@ -87,7 +91,7 @@
   <button data-v="inversion"><svg viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg>Inversión</button>
 </nav>
 <div class="modal" id="modal"><div class="sheet" id="sheet" role="dialog" aria-modal="true" tabindex="-1"></div></div>
-<div class="toast" id="toast"><span id="toastTxt"></span><button id="undo">Deshacer</button><i class="cuenta" aria-hidden="true"></i></div>
+<div class="toast" id="toast" role="status" aria-live="polite"><span id="toastTxt"></span><button id="undo">Deshacer</button><i class="cuenta" aria-hidden="true"></i></div>
 
 <script src="js/app/nucleo.js"></script>
 <script src="js/app/resumen.js"></script>
@@ -98,6 +102,9 @@
 <script src="js/app/derechos.js"></script>
 <script src="js/app/interfaz.js"></script>
 <script src="js/app/copias.js"></script>
+<script src="js/app/datos.js"></script>
+<script src="js/app/presupuestos.js"></script>
+<script src="js/app/evolucion.js"></script>
 <script src="js/app/inicio.js"></script>
 </body>
 </html>
