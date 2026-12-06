@@ -120,3 +120,36 @@ test('Cifrado: el PIN correcto descifra y el incorrecto no', async () => {
   assert.equal(await w.Cifrado.descifrar(c, '2468'), 'clave-secreta');
   await assert.rejects(() => w.Cifrado.descifrar(c, '0000'));
 });
+
+// Gastos que se repiten (js/app/suscripciones.js). Fecha fija para que no dependa del día en que se ejecuta.
+const HOY_REC = "new Date('2026-12-06T12:00')";
+const cargos = (desc, filas) => JSON.stringify(filas.map(([fecha, importe], i) => ({ id: i + 1, descripcion: desc, importe, fecha, tipo: 'CAPRICHO' })));
+
+test('detectarRecurrentes encuentra una suscripción mensual y no un gasto suelto', () => {
+  const { ev } = nueva();
+  const netflix = JSON.parse(cargos('NETFLIX.COM 123456', [['2026-09-03', 12.99], ['2026-10-03', 12.99], ['2026-11-03', 12.99]]));
+  const suelto = JSON.parse(cargos('FERRETERIA PEPE', [['2026-11-20', 30]]));
+  ev(`S.gastos=${JSON.stringify([...netflix, ...suelto])};S.conceptos=[]`);
+  const r = plano(ev(`detectarRecurrentes(${HOY_REC})`));
+  assert.equal(r.length, 1);
+  assert.equal(r[0].frecuencia, 'MENSUAL');
+  assert.equal(r[0].importe, 12.99);
+  assert.equal(r[0].subida, null);
+});
+
+test('detectarRecurrentes ignora el súper (importes muy distintos) y lo que ya terminó', () => {
+  const { ev } = nueva();
+  const super_ = JSON.parse(cargos('MERCADONA', [['2026-11-08', 45], ['2026-11-15', 120], ['2026-11-22', 18], ['2026-11-29', 80], ['2026-12-06', 60]]));
+  const viejo = JSON.parse(cargos('GIMNASIO FIT', [['2026-03-01', 30], ['2026-04-01', 30], ['2026-05-01', 30]]));
+  ev(`S.gastos=${JSON.stringify([...super_, ...viejo])};S.conceptos=[]`);
+  assert.equal(plano(ev(`detectarRecurrentes(${HOY_REC})`)).length, 0);
+});
+
+test('detectarRecurrentes avisa si un gasto fijo apuntado sube de precio', () => {
+  const { ev } = nueva();
+  ev(`S.gastos=${cargos('SPOTIFY AB', [['2026-09-10', 10.99], ['2026-10-10', 10.99], ['2026-11-10', 11.99]])}`);
+  ev("S.conceptos=[{id:1,nombre:'Spotify',importe:10.99,tipo:'GASTO_FIJO',frecuencia:'MENSUAL'}]");
+  const [r] = plano(ev(`detectarRecurrentes(${HOY_REC})`));
+  assert.equal(r.concepto.nombre, 'Spotify');
+  assert.deepEqual(r.subida, { de: 10.99, a: 11.99 });
+});

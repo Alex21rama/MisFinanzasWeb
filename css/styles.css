@@ -549,6 +549,14 @@ ul.notas li{margin:6px 0}
 .ev-detalle{margin-top:10px;padding:10px 12px;border-radius:14px;background:var(--bg)}
 details summary{cursor:pointer;font-weight:650;color:var(--teal)}
 
+/* ---------- Gastos que se repiten (js/app/suscripciones.js) ---------- */
+.rec{padding:12px 0;border-bottom:1px solid var(--line)}
+.rec:last-of-type{border-bottom:0}
+.rec-cab{display:flex;justify-content:space-between;gap:10px}
+.rec-cab .n{font-weight:750}
+.rec .acts{margin-top:10px}
+.rec-subida{margin:6px 0 0;font-size:14px;font-weight:650;color:var(--claret)}
+
 /* ---------- Motion ---------- */
 @keyframes gira{to{transform:rotate(360deg)}}
 @keyframes aparece{from{opacity:0}}

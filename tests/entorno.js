@@ -56,6 +56,7 @@ function cargar(archivos) {
 
 // Los módulos de la app que no necesitan la interfaz, en el mismo orden que index.html.
 const LOGICA = ['js/cartera.js', 'js/cifrado.js', 'js/app/nucleo.js', 'js/app/asesor.js', 'js/app/importar.js',
-  'js/app/cuentas.js', 'js/app/copias.js', 'js/app/datos.js', 'js/app/presupuestos.js', 'js/app/evolucion.js'];
+  'js/app/cuentas.js', 'js/app/copias.js', 'js/app/datos.js', 'js/app/presupuestos.js', 'js/app/evolucion.js',
+  'js/app/suscripciones.js'];
 
 module.exports = { cargar, LOGICA };

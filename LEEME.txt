@@ -85,13 +85,20 @@ PRESUPUESTOS Y EVOLUCIÓN
   variables. Avisa al llegar al 80 % y al pasarte.
 - "Últimos 12 meses": ingresos y gastos reales de cada mes (toca uno para el detalle).
 
+SUSCRIPCIONES Y GASTOS FIJOS
+- La app busca en tus movimientos cargos del mismo comercio que se repiten cada semana,
+  mes, trimestre o año con un importe parecido (Netflix, el gimnasio, el seguro...).
+- Si no los tienes apuntados, te los propone como gasto fijo ("No es fijo" los descarta).
+- Si ya los tienes apuntados y el último cargo es más caro, te avisa de la subida y
+  puedes actualizar el importe con un toque.
+
 PIN DE LA CLAVE (opcional)
 - En Inversión > Configurar puedes proteger la clave de Gemini con un PIN: se guarda cifrada
   y te lo pide la primera vez que usas el asesor tras abrir la app. Si lo olvidas, quita la
   clave y vuelve a pegarla.
 
 PRUEBAS
-- "node --test tests/" (o "npm test") ejecuta las pruebas de la lógica. GitHub las ejecuta
+- "node --test tests/app.test.js" (o "npm test") ejecuta las pruebas de la lógica. GitHub las ejecuta
   solo en cada subida (pestaña Actions del repositorio).
 
 SEGURIDAD
@@ -106,7 +113,7 @@ ESTRUCTURA
 - js/motion.js, js/gestos.js, js/cartera.js: animaciones, gestos y propuestas del asesor.
 - js/app/: la app dividida por temas. Se cargan en este orden y comparten funciones:
   nucleo, resumen, asesor, importar, cuentas, graficos, derechos, interfaz, copias, datos,
-  presupuestos, evolucion e inicio (este último arranca la app, así que siempre va el último).
+  suscripciones, presupuestos, evolucion e inicio (este último arranca la app, así que siempre va el último).
 - js/cifrado.js: cifrado de la clave con PIN. tests/: pruebas automáticas.
 - img/: iconos. vendor/: SheetJS.
 - Las claves de Gemini y Twelve Data se guardan sin cifrar en el teléfono. Usa una clave

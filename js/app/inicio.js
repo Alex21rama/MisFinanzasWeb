@@ -3,6 +3,11 @@
 // sus constantes y funciones. El código que se ejecuta al arrancar va en inicio.js, el último.
 
 const ACC_CARTERA={
+  // Gastos que se repiten (suscripciones.js): data-rec es la posición en la lista que se está viendo.
+  verRecurrentes:()=>hojaRecurrentes(),
+  anadirRecurrente:b=>anadirRecurrente(+b.dataset.rec),
+  ignorarRecurrente:b=>ignorarRecurrente(+b.dataset.rec),
+  actualizarRecurrente:b=>actualizarRecurrente(+b.dataset.rec),
   guardarProp:b=>{const m=CH[+b.dataset.i];if(!m||!m.propuesta||m.guardada)return;
     if(Cartera.guardarPropuesta(m.propuesta,m.ctx,m.precios)){m.guardada=true;saveChat();renderInversion();toast('Propuesta guardada en Mis propuestas',false)}
     else toast('No se pudo guardar la propuesta',false)},

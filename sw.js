@@ -1,4 +1,4 @@
-const CACHE = 'misfinanzas-v24';
+const CACHE = 'misfinanzas-v25';
 const FILES = [
   './',
   'index.html',
@@ -18,6 +18,7 @@ const FILES = [
   'js/app/interfaz.js',
   'js/app/copias.js',
   'js/app/datos.js',
+  'js/app/suscripciones.js',
   'js/app/presupuestos.js',
   'js/app/evolucion.js',
   'js/app/inicio.js',

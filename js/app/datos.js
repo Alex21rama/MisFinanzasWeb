@@ -154,7 +154,7 @@ function ignorarDevoluciones(){
 
 // ---------- Avisos del resumen ----------
 function avisosDatos(){
-  let h='';
+  let h=avisoRecurrentes();
   const dev=LECTURA?[]:devolucionesAntiguas();
   if(dev.length)h+=`<div class="card tip"><h2>Hay ${plural(dev.length,'devolución','devoluciones')} contando como gasto</h2>
     <p class="muted" style="margin:0">Se importaron antes de un arreglo y suman a tus gastos cuando deberían restar.</p>
