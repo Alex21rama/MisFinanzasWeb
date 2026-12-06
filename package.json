@@ -3,7 +3,7 @@
   "private": true,
   "description": "Mis Finanzas: app web instalable de finanzas personales (sin dependencias).",
   "scripts": {
-    "test": "node --test tests/"
+    "test": "node --test tests/app.test.js"
   },
   "engines": {
     "node": ">=20"
