@@ -1,0 +1,11 @@
+{
+  "name": "misfinanzas-web",
+  "private": true,
+  "description": "Mis Finanzas: app web instalable de finanzas personales (sin dependencias).",
+  "scripts": {
+    "test": "node --test tests/"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

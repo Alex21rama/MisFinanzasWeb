@@ -130,7 +130,7 @@ function validar(){
 function upsert(arr,o){const i=arr.findIndex(x=>x.id===o.id);if(i>=0)arr[i]=o;else arr.push(o)}
 
 function guardar(){
-  const imp=num($('fImp').value),nom=$('fNom').value.trim();
+  const imp=num($('fImp').value),nom=$('fNom').value.trim(),idGuardado=F.id,esMovimiento=F.k!=='c';
   if(F.k==='c'&&F.tipo==='PUNTUAL')S.gastos.push({id:F.id,descripcion:nom,importe:imp,fecha:$('fFecha').value,tipo:'PUNTUAL'});
   else if(F.k==='c')upsert(S.conceptos,{id:F.id,nombre:nom,importe:imp,tipo:F.tipo,frecuencia:$('fFreq').value});
   else{
@@ -141,7 +141,7 @@ function guardar(){
   }
   save();cerrar();render();
   // Aviso de presupuesto al apuntar un gasto de una categoría con límite.
-  if(F===null&&typeof avisoPresupuesto==='function'){const ult=S.gastos.find(x=>x.descripcion===nom&&x.importe===imp);const a=ult&&avisoPresupuesto(ult.tipo,ult.subcategoria);if(a)toast(a,false)}
+  if(esMovimiento){const g=S.gastos.find(x=>x.id===idGuardado);const a=g&&g.tipo!=='INGRESO'&&avisoPresupuesto(g.tipo,g.subcategoria);if(a)toast(a,false)}
 }
 
 const TOAST_MS=5000;

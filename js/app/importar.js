@@ -388,7 +388,7 @@ async function geminiTexto(prompt){
 function confirmarImport(){
   const sel=aImportar();if(!sel.length)return;
   const base=Date.now()*1000;
-  sel.forEach((f,i)=>{
+  [...sel].sort((a,b)=>a.mov.fecha.localeCompare(b.mov.fecha)).forEach((f,i)=>{
     const g={id:base+i,descripcion:f.mov.descripcion,importe:importeConSigno(f),fecha:f.mov.fecha,tipo:f.tipo,subcategoria:f.sub||null,clave:f.clave};
     // Devolución: se enlaza con la compra original para enseñar de qué es.
     if(g.tipo!=='INGRESO'&&g.importe<0){const c=compraOriginal(g.descripcion,-g.importe,g.fecha);if(c)g.devolucionDe=c.id}

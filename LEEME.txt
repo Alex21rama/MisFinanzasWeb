@@ -66,6 +66,34 @@ de cdn.sheetjs.com, licencia Apache-2.0 en vendor/xlsx-LICENSE.txt). La app comp
 huella SHA-384 antes de ejecutarla. Para actualizarla: descarga la nueva versión de
 cdn.sheetjs.com, cambia XLSX_URL y XLSX_SRI en app.js y súbela con los demás archivos.
 
+COPIAS DE SEGURIDAD
+- Resumen > Copia de seguridad > Hacer copia > "Guardar en Archivos o iCloud". La copia es
+  completa: todas las cuentas y bancos, lo aprendido y las propuestas (nunca las claves).
+- Si llevas más de 30 días sin copia, el resumen te lo recuerda.
+- Importar una copia completa sustituye todas las cuentas; una copia antigua (de una sola
+  cuenta) sustituye solo la cuenta abierta.
+- La app pide al navegador que no borre sus datos por falta de espacio.
+
+DEVOLUCIONES
+- Al importar, si entra dinero de un comercio donde compraste (o pone "devolución"), se
+  propone el mismo tipo que la compra, resta de ella y queda enlazada ("Devolución de …").
+- Las devoluciones importadas antes de este arreglo se detectan solas: el resumen ofrece
+  corregirlas.
+
+PRESUPUESTOS Y EVOLUCIÓN
+- Resumen > Presupuestos: un límite al mes por subcategoría de caprichos y gastos
+  variables. Avisa al llegar al 80 % y al pasarte.
+- "Últimos 12 meses": ingresos y gastos reales de cada mes (toca uno para el detalle).
+
+PIN DE LA CLAVE (opcional)
+- En Inversión > Configurar puedes proteger la clave de Gemini con un PIN: se guarda cifrada
+  y te lo pide la primera vez que usas el asesor tras abrir la app. Si lo olvidas, quita la
+  clave y vuelve a pegarla.
+
+PRUEBAS
+- "node --test tests/" (o "npm test") ejecuta las pruebas de la lógica. GitHub las ejecuta
+  solo en cada subida (pestaña Actions del repositorio).
+
 SEGURIDAD
 - La página tiene una política CSP: solo ejecuta scripts propios y solo se conecta a
   CoinGecko, BCE, Frankfurter (euro/dólar del BCE), GDELT, Gemini y Twelve Data.
@@ -77,8 +105,9 @@ ESTRUCTURA
 - css/styles.css: el diseño.
 - js/motion.js, js/gestos.js, js/cartera.js: animaciones, gestos y propuestas del asesor.
 - js/app/: la app dividida por temas. Se cargan en este orden y comparten funciones:
-  nucleo, resumen, asesor, importar, cuentas, graficos, derechos, interfaz, copias e
-  inicio (este último arranca la app, así que siempre va el último).
+  nucleo, resumen, asesor, importar, cuentas, graficos, derechos, interfaz, copias, datos,
+  presupuestos, evolucion e inicio (este último arranca la app, así que siempre va el último).
+- js/cifrado.js: cifrado de la clave con PIN. tests/: pruebas automáticas.
 - img/: iconos. vendor/: SheetJS.
 - Las claves de Gemini y Twelve Data se guardan sin cifrar en el teléfono. Usa una clave
   solo para esta app, en un proyecto sin facturación, y bórrala en AI Studio si pierdes

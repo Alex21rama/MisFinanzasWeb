@@ -85,13 +85,19 @@ function limpiarCopiaCompleta(d){
 
 // Sustituye todo por la copia y recarga la app.
 function restaurarCopiaCompleta(c){
-  escribirJSON(KEY_BANCOS,c.bancos);
-  escribirJSON(KEY_CUENTAS,c.cuentas);
-  c.cuentas.forEach(x=>escribirJSON(claveCuenta(x.id),c.datos[x.id]));
-  escribirJSON(KEY_APR,c.aprendidas);
-  escribirJSON('misfinanzas-cartera',c.cartera);
-  escribirJSON(KEY_INV,c.preferencias);
-  try{sessionStorage.setItem(KEY_AVISO_INICIO,c.omitidos?`Copia restaurada. Se omitieron ${c.omitidos} registros no válidos.`:'Copia restaurada')}catch(e){}
+  // Todo o nada: se guarda lo anterior y, si alguna escritura falla (sin espacio), se deja como estaba.
+  const escrituras=[[KEY_BANCOS,c.bancos],[KEY_CUENTAS,c.cuentas],...c.cuentas.map(x=>[claveCuenta(x.id),c.datos[x.id]]),
+    [KEY_APR,c.aprendidas],['misfinanzas-cartera',c.cartera],[KEY_INV,c.preferencias]];
+  const antes=Object.keys(localStorage).filter(k=>k.startsWith('misfinanzas')&&k!==KEY_IA).map(k=>[k,localStorage.getItem(k)]);
+  try{
+    // Las cuentas que no están en la copia se quitan (si no, quedarían datos sueltos).
+    antes.forEach(([k])=>{if(k===KEY||k.startsWith('misfinanzas-c-'))localStorage.removeItem(k)});
+    escrituras.forEach(([k,v])=>localStorage.setItem(k,JSON.stringify(v)));
+  }catch(e){
+    try{antes.forEach(([k,v])=>localStorage.setItem(k,v))}catch(e2){}
+    $('jErr').textContent='No hay espacio para restaurar la copia. Tus datos siguen como estaban.';return;
+  }
+  try{sessionStorage.setItem(KEY_AVISO_INICIO,c.omitidos?`Copia restaurada. Se omitieron ${plural(c.omitidos,'registro no válido','registros no válidos')}.`:'Copia restaurada')}catch(e){}
   location.reload();
 }
 

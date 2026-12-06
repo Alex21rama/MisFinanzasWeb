@@ -31,7 +31,7 @@ function renderResumen(){
   document.querySelectorAll('.seg button').forEach(b=>{b.classList.toggle('on',b.dataset.p===periodo);b.setAttribute('aria-pressed',String(b.dataset.p===periodo))});
   M.indicador(document.querySelector('.seg'),['SEMANA','MES','ANO'].indexOf(periodo));
   if($('copiaEstado'))$('copiaEstado').textContent=estadoCopia();
-  $('aviso').innerHTML=S.conceptos.some(c=>c.tipo==='INGRESO')?avisosDatos():`<div class="card"><h2>Empieza por aquí</h2><p>Añade tus ingresos en <b>Ingresos</b> y tus gastos fijos y variables en <b>Gastos</b>. Luego apunta en <b>Registro</b> lo que te gastes.</p><button class="btn ghost" id="ejemplo">Probar con datos de ejemplo</button></div>`;
+  $('aviso').innerHTML=avisosDatos()+(S.conceptos.some(c=>c.tipo==='INGRESO')?'':`<div class="card"><h2>Empieza por aquí</h2><p>Añade tus ingresos en <b>Ingresos</b> y tus gastos fijos y variables en <b>Gastos</b>. Luego apunta en <b>Registro</b> lo que te gastes.</p><button class="btn ghost" id="ejemplo">Probar con datos de ejemplo</button></div>`);
   const neg=r.cap<0;
   $('hero').classList.toggle('neg',neg);
   const pc=r.cap>0?Math.min(100,(r.gC+r.exc+r.gP)/r.cap*100):0;

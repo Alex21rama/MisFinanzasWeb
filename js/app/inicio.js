@@ -46,10 +46,14 @@ const ACC={
     const nueva=$('iaClave').value.trim(),pin=$('iaPin').value,anterior=IA;
     IA={clave:nueva||(anterior.claveCifrada?anterior.clave:''),modelo:$('iaModelo').value.trim()||MODELO_DEF,td:$('iaTd').value.trim()};
     if(!nueva&&anterior.claveCifrada)IA.claveCifrada=anterior.claveCifrada;
+    // Una clave nueva sobre una protegida necesita PIN: si no, se guardaría sin cifrar sin que lo notes.
+    if(nueva&&anterior.claveCifrada&&!pin){toast('Tu clave estaba protegida: escribe un PIN para la nueva',false);IA=anterior;return}
     if(pin){
       if(pin.length<Cifrado.MIN_PIN){toast('El PIN debe tener al menos 4 cifras',false);IA=anterior;return}
       const texto=nueva||anterior.clave;if(!texto){toast('Pega la clave para protegerla con el PIN',false);IA=anterior;return}
-      IA.claveCifrada=await Cifrado.cifrar(texto,pin);IA.clave=texto;
+      if(!Cifrado.disponible()){toast('Este navegador no puede cifrar la clave',false);IA=anterior;return}
+      try{IA.claveCifrada=await Cifrado.cifrar(texto,pin);IA.clave=texto}
+      catch(e){toast('No se pudo proteger la clave. No se ha guardado nada.',false);IA=anterior;return}
     }
     saveIA();if(tieneClave()&&inv.error&&!inv.cargando)inv.error=null;cerrar();renderInversion();
     toast(IA.claveCifrada?'Clave guardada y protegida con PIN':tieneClave()?'Clave guardada':'Sin clave',false)},
